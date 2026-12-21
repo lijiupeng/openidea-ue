@@ -3,6 +3,7 @@
 //! Only the root and the engine tree are looked at: everything else in a UE project is
 //! content, generated output, or engine code, and must never be walked.
 
+pub mod clang_database;
 pub mod engine;
 
 use serde::{Deserialize, Serialize};
@@ -47,6 +48,24 @@ pub fn is_project(root: &Path) -> bool {
     project_file(root).is_some()
 }
 
+/// The nearest ancestor of `path` (including `path`) holding a `.uproject`, within `root`.
+pub fn enclosing_project(root: &Path, path: &Path) -> Option<PathBuf> {
+    let mut current = path;
+    loop {
+        if project_file(current).is_some() {
+            return Some(current.to_path_buf());
+        }
+        if current == root {
+            return None;
+        }
+        let parent = current.parent()?;
+        if !parent.starts_with(root) {
+            return None;
+        }
+        current = parent;
+    }
+}
+
 pub fn detect(root: &Path) -> Option<UnrealProjectInfo> {
     let file = project_file(root)?;
     let association = std::fs::read_to_string(&file)
@@ -84,5 +103,16 @@ mod tests {
         write(&temp.path().join("Source/Game.Target.cs"), "");
         assert!(!is_project(temp.path()));
         assert!(detect(temp.path()).is_none());
+    }
+
+    #[test]
+    fn an_enclosing_project_is_found_from_a_server_subdirectory() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        write(&root.join("Game.uproject"), "{}");
+        let source = root.join("Source/Game");
+        std::fs::create_dir_all(&source).unwrap();
+        assert_eq!(enclosing_project(root, &source), Some(root.to_path_buf()));
+        assert_eq!(enclosing_project(&root.join("NonProject"), &source), None);
     }
 }

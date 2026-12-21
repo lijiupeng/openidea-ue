@@ -214,7 +214,9 @@ pub struct Project {
 fn configure_clangd_database(
     cfg: &mut ide_language::LanguageServerConfig,
     root: &Path,
+    server_root: &Path,
     settings: &ide_core::settings::Settings,
+    build_cache: &Path,
 ) {
     if cfg.name != "clangd" || cfg.args.iter().any(|a| a.starts_with("--compile-commands-dir")) {
         return;
@@ -222,6 +224,17 @@ fn configure_clangd_database(
     let chosen = root.join("compile_commands.json").is_file()
         || std::fs::read_to_string(root.join(".clangd")).is_ok_and(|t| t.contains("CompilationDatabase"));
     if chosen {
+        return;
+    }
+    // A clangd server root can be a subdirectory when a root marker is there; the `.uproject`
+    // lives at the project root, so resolve it from the project and the server root.
+    let unreal_root = ide_workspace::unreal::enclosing_project(root, server_root)
+        .or_else(|| ide_workspace::unreal::is_project(root).then(|| root.to_path_buf()));
+    if unreal_root.is_some() {
+        let dir = ide_workspace::unreal::clang_database::database_dir_for(build_cache);
+        if ide_workspace::unreal::clang_database::has_usable_database(&dir) {
+            cfg.args.push(format!("--compile-commands-dir={}", dir.display()));
+        }
         return;
     }
     let Some(dir) = ide_run::cmake_active_build_dir(root, &settings.cmake, &settings.toolchains) else { return };
@@ -449,6 +462,16 @@ impl Host {
         )?;
         mark("index");
         let lsp = LspManager::new(root.clone(), languages.clone(), sink.clone());
+        if trusted.load(Ordering::Acquire) {
+            let (cache_root, cache_dir) = (root.clone(), build_cache.clone());
+            let lsp = lsp.clone();
+            self.runtime.spawn_blocking(move || {
+                if ide_workspace::unreal::clang_database::prepare(&cache_root, &cache_dir).is_some() {
+                    lsp.reconfigure_soon();
+                    tracing::info!(project = %cache_root.display(), "prepared Unreal clangd compilation database");
+                }
+            });
+        }
         lsp.set_java_build_coordinator(self.java_build_coordinator.clone());
         crate::plugins::injections::configure_lsp(&lsp);
         lsp.set_execution_allowed(trusted.load(Ordering::Acquire));
@@ -512,7 +535,7 @@ impl Host {
                 }
                 ide_sdk::apply::server_launch_overrides(cfg, &effective);
                 ide_sdk::apply::configure_server_with_trust(cfg, root, server_root, &effective, workspace_trust);
-                configure_clangd_database(cfg, root, &effective);
+                configure_clangd_database(cfg, root, server_root, &effective, &build_cache);
                 ide_sdk::json_schemas::configure(cfg, root, &effective.json_schemas);
                 crate::ts_code_style::configure(cfg, server_root, &effective);
                 crate::ts_code_style::configure_inlay_hints(cfg, &effective);
@@ -5206,9 +5229,10 @@ mod clangd_database_tests {
         let mut settings = Settings::default();
         settings.cmake.profiles =
             Some(vec![CMakeProfile { name: "Debug".into(), build_type: "Debug".into(), ..Default::default() }]);
+        let build_cache = dir.path().join("cache/build");
         let args = |settings: &Settings, cfg: ide_language::LanguageServerConfig| {
             let mut cfg = cfg;
-            configure_clangd_database(&mut cfg, root, settings);
+            configure_clangd_database(&mut cfg, root, root, settings, &build_cache);
             cfg.args
         };
         // Not configured yet: clangd searches by itself.
@@ -5231,9 +5255,35 @@ mod clangd_database_tests {
         // Other servers, and projects without profiles, are not touched.
         let mut other = clangd(&[]);
         other.name = "ccls".into();
-        configure_clangd_database(&mut other, root, &settings);
+        configure_clangd_database(&mut other, root, root, &settings, &build_cache);
         assert!(other.args.is_empty());
         assert!(args(&Settings::default(), clangd(&[])).is_empty());
+    }
+
+    #[test]
+    fn clangd_reads_the_generated_ue_compilation_database() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let build_cache = dir.path().join("cache/build");
+        let database = ide_workspace::unreal::clang_database::database_dir_for(&build_cache);
+        std::fs::create_dir_all(&database).unwrap();
+        std::fs::write(
+            database.join("compile_commands.json"),
+            r#"[{"file":"F:/Game/Source/Game/Game.cpp","command":"cl.exe @Game.rsp"}]"#,
+        )
+        .unwrap();
+        std::fs::write(root.join("Game.uproject"), "{}").unwrap();
+        let mut cfg = clangd(&["--background-index"]);
+        configure_clangd_database(&mut cfg, root, root, &Settings::default(), &build_cache);
+        assert_eq!(
+            cfg.args,
+            ["--background-index".to_owned(), format!("--compile-commands-dir={}", database.display())]
+        );
+        // A user-chosen database still wins over the generated one.
+        std::fs::write(root.join("compile_commands.json"), "[]").unwrap();
+        let mut chosen = clangd(&[]);
+        configure_clangd_database(&mut chosen, root, root, &Settings::default(), &build_cache);
+        assert!(chosen.args.is_empty());
     }
 }
 
