@@ -1,0 +1,208 @@
+---
+title: "Unreal Engine 代码智能"
+description: "OpenIDEA UE 目前如何服务 UEC++、代价是什么，以及一套分层的 Unreal 深度支持设计：UBT 项目模型、感知 PCH 的编译数据库、反射感知的索引和一个 framework 扩展点。"
+---
+
+> **状态：设计提案。** 本页描述我们计划为 Unreal Engine 代码智能构建的架构。已交付的行为见 [Unreal Engine](/zh/languages/unreal)；当前实现位于 `crates/ide-workspace/src/unreal/`。
+
+OpenIDEA UE 给 UEC++ 文件提供 clangd，并使用 UnrealBuildTool（UBT）生成的编译数据库。这对干净项目里的导航已经够用，但离 Rider 还有距离：Rider 自带 ReSharper C++，一个专门的 C++ 前端，它懂 UBT 的项目模型、共享 PCH 和 Unreal 反射宏。差距是可以量化的：
+
+- UBT 用 `GenerateClangDatabase` 生成数据库时会带 `-NoPCH`（见引擎源码 `GenerateClangDatabase.cs:101`）。于是 clangd 看到一个没有共享 PCH 的翻译单元，所有依赖 PCH 隐式包含的头文件都会报 `unknown type name`——例如 `Engine/NetSerialization.h` 里的 `FVector_NetQuantize`，或 `Animation/AnimMontage.h` 里的 `UAnimMontage`。
+- 让 clangd 直接包含共享 PCH 包装头的代价是每个翻译单元约 30 秒、300MB 的 preamble（在 UE 5.9 项目上用 clangd 23.1 实测；preamble 缓存是按文件存的，无法跨文件共享）。
+- IDE 自己的索引（`ide-index`）只看到 `cpp` tree-sitter 语法：`UCLASS()`、`GENERATED_BODY()`、`UPROPERTY()` 和 UHT 生成的头文件都被当作普通 C++，符号索引因此漏掉或污染 Unreal 声明。
+- 所有 Unreal 专属逻辑都通过 `ide-host` 和 `ide-workspace` 里散落的 `if is_unreal_project` 接进来。以后加 Godot 或别的引擎就得重复这套模式。
+
+本页提出一套分层设计，解决这些问题，并让 Unreal 成为通用 **project framework** 扩展点的第一个实现。
+
+## 为什么 Rider 能做到
+
+Rider 不跑 clangd。它通过 UBT 生成项目模型——`-Rider` 工程文件（`RiderProjectFile.cs`）或 `Query -Query=TargetDetails`（`QueryMode.cs:306`）——再据此构建自己的 C++ 模型。这个模型里有 clangd 永远拿不到的数据：
+
+| 数据                                                                                   | UBT 在哪里产出                                                                       |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| 每个 module 的 include 路径（约 400 条，含 `Editor/UnrealEd/Public` 这类 editor 模块） | `TargetDetails` → `IncludePaths`，或 `*.json` 的 modules                             |
+| module 和 target 的宏定义（约 95 个）                                                  | `Definitions` / `PrivateDefinitions`                                                 |
+| 强制的共享 PCH 包装头，如 `SharedPCH.UnrealEd.Project.ValApi.ValExpApi.Cpp20.h`        | `TargetDetails` → `ForcedIncludes`；`RiderProjectFile.cs:244` 的 `SharedPCHFilePath` |
+| `PCHUsage: UseExplicitOrSharedPCHs`、`PrecompiledHeaderAction: Include`                | module 的 `ToolchainInfo`                                                            |
+| 每个目录 → module 的映射                                                               | `DirToModule`                                                                        |
+
+ReSharper C++ 随后每个 module 只构建一次预编译头模型，全项目共享。clangd 读不了 MSVC 的 `.pch`（实测：在 `cl.exe` 驱动模式下 `/Yu /Fp` 和 `-include-pch` 都被忽略，clangd 对每个文件重解析共享 PCH 头），所以要达到 Rider 的效果，必须用 **clang 自己的 PCH 格式**并显式加载。
+
+## 一图看设计
+
+```mermaid
+flowchart TB
+  subgraph L1["L1 · Project framework 扩展点"]
+    FW["ProjectFramework trait<br/>detect · compile_model · index_extensions · lsp_hooks"]
+  end
+  subgraph L2["L2 · UBT 项目模型"]
+    PM["UnrealProjectModel<br/>modules · includes · defines · PCH · targets"]
+  end
+  subgraph L3["L3 · 给 clangd 的编译模型"]
+    DB["compile_commands.json + 包装 .rsp"]
+    PCH["clang PCH 流水线<br/>（clang-cl，带缓存与版本）"]
+  end
+  subgraph L4["L4 · 索引与语义"]
+    IDX["UHT 反射索引<br/>UCLASS/USTRUCT/UPROPERTY"]
+    SYN["UE 感知的 tree-sitter<br/>GENERATED_BODY、generated.h"]
+  end
+  subgraph L5["L5 · 功能"]
+    F1["补全 · 导航 · 诊断"]
+    F2["查找用法 · 重构 · 构建"]
+  end
+  FW --> PM --> DB --> F1
+  PM --> PCH --> DB
+  PM --> IDX --> F2
+  PM --> SYN --> F2
+  FW --> IDX
+  FW --> SYN
+```
+
+每一层只通过 `ide-workspace::unreal`（或新的 `ide-workspace::framework` 模块）里的类型和下一层交互；`ide-host` 以及 `ide-lsp` / `ide-index` 的通用部分不再出现 `is_unreal_project`。
+
+## L1 — Project framework 扩展点
+
+目前 `ide-workspace/src/unreal.rs`（`is_project`、`project_file`、`detect`）和 `ide-host/src/project.rs:214`（`configure_clangd_database`）把 Unreal 硬编码进了 host。`ide-lsp/src/unity.rs` 里的 Unity 支持是另一条硬编码分支。
+
+在 `ide-workspace` 增加一个通用扩展点：
+
+```rust
+// crates/ide-workspace/src/framework.rs
+pub trait ProjectFramework: Send + Sync {
+    fn id(&self) -> &'static str;                 // "unreal" | "unity" | "godot"
+    fn detect(&self, root: &Path) -> Option<FrameworkProject>;
+    fn compile_model(&self, project: &FrameworkProject, cache: &Path) -> CompileModel;
+    fn index_extensions(&self, project: &FrameworkProject) -> Vec<Box<dyn IndexExtension>>;
+    fn lsp_hooks(&self, project: &FrameworkProject) -> Vec<Box<dyn LspHook>>;
+}
+```
+
+- `CompileModel` 给出数据库目录，以及 framework 需要的包装参数/响应文件。
+- `IndexExtension` 让 `ide-index` 在不改扫描器的情况下补充符号或元数据。
+- `LspHook` 让 framework 调整语言服务器参数或注入预编译头。
+
+Unreal 是第一个实现。Provider 集中注册，`ide-host` 只需向注册表查询项目属于哪些 framework。这与 `crates/ide-language/src/lib.rs:173-185` 里已有的 `framework_ui_modes` / `framework_files` 是同一思路，但作用在后端模型层而不是编辑器模式层。
+
+## L2 — UBT 项目模型
+
+当前流水线最大的信息损失，是把 UBT 的知识压缩成一个 `compile_commands.json`。新增 `crates/ide-workspace/src/unreal/project_model.rs`：
+
+```rust
+pub struct UnrealProjectModel {
+    pub target: String,                    // 例如 RogueLikeGameEditor
+    pub configuration: String,             // Development
+    pub engine_root: PathBuf,
+    pub modules: HashMap<String, UnrealModule>,
+    pub shared_pch: Option<SharedPch>,     // 包装头 + 构建它的 rsp
+    pub uht_generated_dirs: Vec<PathBuf>,
+}
+
+pub struct UnrealModule {
+    pub name: String,
+    pub include_paths: Vec<PathBuf>,
+    pub defines: Vec<String>,
+    pub forced_includes: Vec<PathBuf>,     // 包含共享 PCH 包装头
+    pub source_dirs: Vec<PathBuf>,
+}
+```
+
+数据来源，按优先级：
+
+1. **`Query -Query=TargetDetails`**——UBT 官方的 intellisense 数据（`QueryMode.cs:306`）。按 module 返回 `IncludePaths`、`Defines`、`ForcedIncludes`（已插入共享 PCH，`QueryMode.cs:435-437`）、`Standard`、`CompilerPath` 和 `WindowsSdkVersion`。
+2. **Rider JSON**（`Intermediate/ProjectFiles/.Rider/<platform>/<config>/<target>/*.json`）——Rider 自己读的更丰富的导出，含 `PCHUsage`、`SharedPCHFilePath`、每个 module 的 include 列表。
+3. **现有的 `GenerateClangDatabase` 数据库**——两者都拿不到时的兜底。
+
+模型写到 `<cache>/<project-key>/unreal/project_model.json`，当 `.uproject`、`*.Build.cs`、`*.Target.cs` 或源文件集合变化时（watcher 驱动）刷新，而不是现在"任何源文件比数据库新就重跑 UBT"。
+
+每个新模型在替换可用模型前都要验证：对每个 module 选一个代表翻译单元跑 clangd `--check`，出现语义错误就拒绝切换。这是让 clang 的 MSVC 兼容前端在 95 个宏和编译选项上保持诚实的关键。
+
+## L3 — clangd 读取的编译模型
+
+### 3.1 增强编译数据库
+
+不再直接使用 UBT 的数据库，而是生成按翻译单元的包装响应文件：UBT 的 `/I` 列表，加上 module 的宏定义、`/FI SharedPCH....h` 和 `/FI Definitions.h`。仅这一步就能消除 `FVector_NetQuantize` / `UAnimMontage` 诊断。
+
+### 3.2 clang PCH 流水线
+
+把共享 PCH 头当普通 include 强制包含，代价是每个文件约 30 秒 / 305MB preamble（实测）。clangd 的 preamble 缓存是按文件的，所以代价按翻译单元支付，而不是按项目一次。
+
+解法是预先按 clang 格式编译一次 PCH 再加载：
+
+1. 用 `clang-cl`（与内置 clangd 同 LLVM 大版本）对共享 PCH 包装头执行编译，带上 L2 模型里的 include 路径和宏定义——输入与 UBT 自己的 `SharedPCH....h.obj.rsp` 一致——输出 `SharedPCH.<hash>.pch` 到缓存。
+2. 给 clangd 一份驱动为 `clang-cl` 的数据库变体，带 `-include-pch <文件>`（或 `.clangd` 的 `CompileFlags.Add`）。`cl.exe --driver-mode=cl` 驱动**不会**把 `-include-pch` 转发给 cc1（实测），所以数据库命令必须换成 `clang-cl`。
+3. 按包装头、关键引擎头、宏定义集合和 clang 版本的哈希失效。
+4. clang 不可用或 PCH 生成失败时，回退到当前 `-NoPCH` 行为。
+
+随 clangd 一起打包 clang 是这一步的主要成本（LLVM 23.1，安装后约 200–300MB）。更轻的替代——只强制 `/FI SharedPCH`、接受 30 秒 preamble——应作为设置项保留，默认关闭。
+
+## L4 — 索引与语义：Unreal 反射感知
+
+clangd 回答打开文件的问题；IDE 自己的索引回答全项目的问题。该索引目前把 Unreal 当普通 C++：
+
+- `crates/ide-language/src/syntax/grammars.rs:150` 只注册了 `cpp` tree-sitter 语法。`GENERATED_BODY()`、`UCLASS()`、`UPROPERTY()` 被解析成普通宏或调用；`*.generated.h` 要么污染符号表，要么不被理解为所属类的声明。
+- `ide-index` 围绕单一 `Syntax` 注册表构建，没有按 framework 切换语法或查询的机制。
+
+两项补充：
+
+### 4.1 UE 感知的 tree-sitter 查询
+
+给语法 `Spec` 加 `framework_overrides` 机制（或独立的 `ide-language/src/syntax/unreal.rs`），提供 Unreal 的 `outline.scm`：
+
+- 带 `UCLASS()`、`USTRUCT()`、`UENUM()`、`UINTERFACE()` 修饰的类型成为带 `reflection` flavor 的 `Class` / `Struct` / `Enum` 符号。
+- `UPROPERTY(...)` / `UFUNCTION(...)` 成员成为 `Property` / `Method`。
+- 识别并跳过 `GENERATED_BODY()` / `GENERATED_UCLASS_BODY()`，而不是当垃圾索引。
+- `*.generated.h` 是 UHT 产物：不进符号索引，但留在 clangd 的 include 路径里。
+
+解析 `*.Build.cs`、`*.Target.cs` 和 `.uproject` 得到 module 依赖图和插件列表。
+
+### 4.2 UHT 反射索引
+
+对 `Source/` 做一次轻量扫描，构建 ReSharper C++ 从 Unreal 头文件里得到的那张反射表：
+
+```text
+ARLGTower -> { UCLASS, 所在头文件 RLGTower.h, 基类 AActor,
+               生成头 RLGTower.generated.h }
+```
+
+UHT 生成的符号如 `StaticClass()`、`Super` 和 `Z_Construct_*` 不作为源码解析；这张表把它们映射回被反射的类。L1 的 `IndexExtension` 把它喂给 `ide-index`，`LspHook` 用它做 `UCLASS()`/`UPROPERTY()` 说明符里的补全和 hover。
+
+## L5 — 消费模型的功能
+
+- **诊断**：L3 注入共享 PCH 后不再有 PCH 假阳性。缺少 `*.generated.h`（UHT 没跑）时提示"运行 UBT 生成"，而不是编译错误。
+- **补全和导航**：clangd 用真实编译参数；`Super` / `StaticClass()` 通过反射表解析。
+- **查找用法和重构**：仍由 clangd 负责；UHT 生成代码里的引用通过反射表映射回来。
+- **构建和运行**：复用同一个 `UnrealProjectModel`；editor / game / server 运行配置已存在，构建命令可从模型里的 target 取得。
+- **项目视图**：从模型展示 module 和 UHT 生成头状态。
+
+## 分期落地
+
+每一期都可独立评审和验证。
+
+| 期  | 内容                                                                                                  | 验收标准                                                                  | 估算   |
+| --- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ------ |
+| P0  | 抽出 `ProjectFramework` trait；把 `ide-workspace/src/unreal` 重组进去，不改变行为                     | 现有测试通过；`clangd_reads_the_generated_ue_compilation_database` 通过   | 2–3 天 |
+| P1  | `project_model.rs`：跑 `Query TargetDetails`，解析并缓存 JSON；用 clangd `--check` 验证               | RogueLikeGame 产出 400 条 include / 95 个宏 / SharedPCH；`--check` 0 错误 | 3–5 天 |
+| P2  | 增强数据库：包装 rsp 注入 `/FI SharedPCH` 和 module 宏（暂不加 clang PCH）                            | `RLGTower.h` 无诊断（30 秒 preamble 作为过渡可接受）                      | 2–3 天 |
+| P3  | clang PCH 流水线：打包 clang-cl、生成共享 PCH、数据库驱动换成 `clang-cl` + `-include-pch`、按哈希失效 | preamble 从 ~30 秒降到 ~1–2 秒；52 个翻译单元冷索引 <2 分钟               | 5–8 天 |
+| P4  | UE tree-sitter 查询（反射宏、`generated.h` 排除、Build.cs 模块图）                                    | 索引里无垃圾符号；反射类型可搜索                                          | 3–5 天 |
+| P5  | UHT 反射索引 + `IndexExtension` / `LspHook` 消费（补全、导航、继承）                                  | `ARLGTower::Super` / `StaticClass` 可解析；继承图含反射基类               | 5–8 天 |
+
+P2 是退路：不打包 clang 也能让诊断正确，代价是 preamble 慢。P3 才让它变快。
+
+## 风险与替代
+
+- **打包 clang**：IDE 目前只带 clangd（`tools/clangd/clangd_23.1.0/bin/clangd.exe`）。P3 需要同 LLVM 版本的 clang/clang-cl（23.1），安装体积增加约 200–300MB。第一版可以先探测机器上已装的 clang，没有就回退到 P2。
+- **clang 与 MSVC 语义差异**：clang-cl 兼容 MSVC 扩展，但 UBT 有少量 MSVC 专有宏；P1 的自检（每 module 跑 clangd `--check`）就是为此设的。
+- **不打包 clang 的替代**：只做 P2——强制 `/FI SharedPCH`，接受每翻译单元 30 秒。52 个翻译单元就是约 25 分钟冷索引，所以默认关闭。
+- **替换 clangd**、内置自研 C++ 前端（Rider 路线）短期不现实，成本以年计。
+- **可扩展性的落点**：所有 Unreal 逻辑收在 `crates/ide-workspace/src/unreal/` 和 `ide-language/src/syntax/unreal.rs`，通过 L1 接入。核心（`ide-host`、`ide-lsp` 和 `ide-index` 的通用部分）不出现 Unreal；Unity、Godot 和未来引擎复用同一条 `ProjectModel → CompileModel → IndexExtension → LspHook` 流水线。
+
+## 已经验证的事实
+
+在 `RogueLikeGame` 项目上，用内置 clangd 23.1 和 UE 5.9 实测：
+
+- 当前 UBT 数据库（`-NoPCH`）：`RLGTower.h` → `unknown type name 'FVector_NetQuantize'`；`RLGDataTypes.h` → `FVector_NetQuantize` 和 `use of undeclared identifier 'UAnimMontage'`。
+- 给 `RLGUnitTypes.h` 加 `#include "Engine/NetSerialization.h"`、给 `RLGDataTypes.h` 加 `class UAnimMontage;` 后：`All checks completed, 0 errors`。
+- 在命令后追加 PCH 包装头的 include rsp 和 `/FI SharedPCH....h`：0 语义错误，但每翻译单元 30 秒 / 305MB preamble。
+- `cl.exe --driver-mode=cl` 忽略 `-Xclang -include-pch`；命令必须用 `clang-cl`。
+- Rider 模型 JSON（`Intermediate/ProjectFiles/.Rider/.../RogueLikeGame.json`）包含 `SharedPCHFilePath`、`PCHUsage`、`PrecompiledHeaderAction` 和完整的 module include 列表——正是 L2 要消费的数据。

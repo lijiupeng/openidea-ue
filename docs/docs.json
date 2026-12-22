@@ -227,7 +227,8 @@
                   "en/contribute/architecture/frontend",
                   "en/contribute/architecture/code-intelligence",
                   "en/contribute/architecture/plugin-host",
-                  "en/contribute/architecture/remote"
+                  "en/contribute/architecture/remote",
+                  "en/contribute/architecture/unreal-code-intelligence"
                 ]
               },
               {
@@ -463,7 +464,8 @@
                   "zh/contribute/architecture/frontend",
                   "zh/contribute/architecture/code-intelligence",
                   "zh/contribute/architecture/plugin-host",
-                  "zh/contribute/architecture/remote"
+                  "zh/contribute/architecture/remote",
+                  "zh/contribute/architecture/unreal-code-intelligence"
                 ]
               },
               {
