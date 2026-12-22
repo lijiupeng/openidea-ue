@@ -1,0 +1,254 @@
+---
+title: "Unreal Engine 代码智能：完整设计与分步实现方案"
+description: "面向 OpenIDEA UE 的独立架构设计与可落地工程实施手册：以 Rust/redb 快照索引、归一化 clang-cl SharedPCH 与精简 Active-TU clangd 实现比 Rider 更低内存、更快启动的 UEC++ 体验。"
+---
+
+> **文档定位**：本文档包含完整的 **四层混合引擎架构设计** 与 **M0–M5 分步实现手册**（涉及具体 crate、文件路径、接口定义、命令行参数与验收标准）。原提案见 [unreal-code-intelligence.mdx](/zh/contribute/architecture/unreal-code-intelligence)，独立评审对比见 [unreal-code-intelligence-v2.mdx](/zh/contribute/architecture/unreal-code-intelligence-v2)。
+
+## 1. 设计目标与硬性预算
+
+目标是在 **显著低于 Rider 内存占用** 且 **冷/热启动更快** 的前提下，获得接近 Rider 的 UEC++ 开发体验。以中型 UE 5.x C++ 项目（50–200 个游戏翻译单元，依赖 `Engine` + `UnrealEd`）为基准：
+
+| 指标 | 当前基线 | Rider 参考区间 | 本设计目标 |
+| --- | --- | --- | --- |
+| **热启动至可搜索/可跳转** | 依赖 `clangd` 就绪 | 5–15s | **< 500ms**（`ide-index` 二进制快照） |
+| **首开新文件语义响应** | ~30s（强 `/FI`）/ 假阳性（`-NoPCH`） | < 1s | **1–2s**（复用预编译共享 PCH） |
+| **常驻总内存（IDE + 索引 + clangd）** | 强 `/FI` 单文件 preamble ~305MB | 4–8GB+ | **≤ 1.2GB**（`clangd` ≤ 600MB） |
+| **修改 `.cpp` 内容触发 UBT** | 现有 mtime 策略易误触发 | 0 次 | **0 次**（仅结构/构建文件变更触发） |
+| **全局引擎 PCH 缓存** | 无 | 按解决方案缓存 | **按 UE 版本/变体全局 1 份**（跨项目共享） |
+
+## 2. 总体架构：四层混合引擎
+
+核心原则：**让 Rust 原生层承担 80% 的快路径与全项目数据，让 `clang-cl` 只做一次引擎级预处理，让 `clangd` 只专注当前打开文件的精确 C++ 语义。**
+
+```mermaid
+flowchart TB
+  subgraph T0["T0 · 零延迟语法层 (0ms / ~0 额外内存)"]
+    TS["UE 感知 tree-sitter<br/>UCLASS / USTRUCT / UPROPERTY / GENERATED_BODY"]
+  end
+
+  subgraph T1["T1 · Rust 原生高速骨架 (<500ms 热启动 / 50–150MB)"]
+    MODEL["crates/ide-unreal<br/>UnrealProjectModel<br/>(Query TargetDetails > Rider JSON > GenerateClangDB)"]
+    IDX["ide-index (redb + 快照 + rayon)<br/>项目符号 · 反射元数据表 · Build.cs 模块图"]
+    ENG["全局只读引擎头索引<br/>按 UEVersion 共享, 跨项目零重复"]
+  end
+
+  subgraph T2["T2 · 归一化 PCH 与精简 clangd (1–2s 首开 / 300–600MB)"]
+    PCH["clang-cl SharedPCH 构建器<br/>按 (UEVer, LLVM, Platform, Config, Variant, WITH_EDITOR) 缓存"]
+    DB["增强 compile_commands.json + wrapper .rsp<br/>(-include-pch + 后续 module 专属宏/路径)"]
+    CLD["Active-TU 精简 clangd<br/>(--pch-storage=disk --malloc-trim --clang-tidy=0 --limit-results=100)"]
+  end
+
+  subgraph T3["T3 · 可选运行时联动 (关闭时 0 内存)"]
+    LINK["UnrealEditor 侧边连接<br/>Live Coding · 日志 · 蓝图派生类反查"]
+  end
+
+  MODEL --> IDX
+  MODEL --> PCH --> DB --> CLD
+  ENG --> IDX
+  TS --> IDX
+  MODEL -.-> LINK
+```
+
+### 关键架构决策
+
+1. **纯模型独立成 Crate（对标 `crates/ide-unity/`）**：新建 `crates/ide-unreal/`，不依赖 `ide-lsp` 或 `ide-index`；禁止在 `ide-workspace` 中定义同时包含 LSP 与索引钩子的上帝 trait。
+2. **归一化全局 `SharedPCH`**：只把稳定引擎头与全局宏（如 `WITH_EDITOR`、`UE_BUILD_DEVELOPMENT`、`CppStd`）编入 `<app_data>/unreal-pch/<key>.pch`；将各 module 的 `*_API` 导出宏与私有 `/I` 路径放在 `-include-pch` **之后**通过 wrapper `.rsp` 注入。
+3. **三级缓存失效**：彻底替换 `clang_database.rs:159-202` 的全量源码 mtime 遍历：
+   - **L0 内容变更**（编辑 `.cpp`/`.h` 实现）：**0 次 UBT**，仅 `didChange` + 单文件增量索引。
+   - **L1 反射变更**（反射宏变化或缺少 `*.generated.h`）：更新反射表 + 异步提示/增量 UHT。
+   - **L2 结构变更**（文件增删改名、`.uproject`/`.uplugin`/`*.Build.cs`/`*.Target.cs` 变化）：防抖后异步刷新项目模型与 wrapper 数据库。
+4. **LLVM 主版本强校验与显式降级**：`clang-cl` 必须与内置 `clangd` 主版本一致（当前 23.1）；否则自动降级并在状态栏显示 `SharedPCH Ready` / `Wrapper /FI` / `NoPCH Degraded`。
+
+## 3. 仓库结构与改动清单
+
+| 路径 | 类型 | 职责 |
+| --- | --- | --- |
+| `crates/ide-unreal/` | 新建 | 纯 UE 领域模型：`engine.rs`、`project_model.rs`、`ubt.rs`、`reflection.rs`、`pch_pipeline.rs`、`wrapper_db.rs` |
+| `crates/ide-workspace/src/framework.rs` | 新建 | 轻量化 `ProjectFramework` 契约（仅 `id`、`detect`、`generated_dirs`、`structural_watch_globs`） |
+| `crates/ide-workspace/src/unreal*` | 重构 | 迁移/委托到 `ide-unreal`，保留兼容导出避免一次性破坏调用方 |
+| `crates/ide-host/src/project.rs` | 修改 | 将 `configure_clangd_database`（约 214 行）改为注册式 `LanguageServerConfigurator`（CMake 与 Unreal 各自实现） |
+| `crates/ide-language/src/syntax/grammars.rs` | 修改 | 增加按 framework 覆盖 `outline.scm` / grammar 的 `framework_overrides` 机制 |
+| `crates/ide-language/queries/unreal/outline.scm` | 新建 | UE 反射宏（`UCLASS`/`USTRUCT`/`UENUM`/`UINTERFACE`/`UPROPERTY`/`UFUNCTION`）提取并忽略 `GENERATED_BODY()` |
+| `crates/ide-index/src/worker.rs` | 修改 | 增加轻量过滤（跳过 `*.generated.h`）与符号属性/反射元数据写入钩子，复用现有 `redb` + 快照 |
+
+## 4. 分步实现手册（M0 → M5）
+
+### M0 · 边界解耦与 `crates/ide-unreal` 骨架（2–3 天）
+
+**目标**：在不改变现有行为的前提下，消除 `ide-host` 中的 `is_unreal_project` 硬编码，对齐 `crates/ide-unity/` 架构。
+
+**实现步骤**：
+1. 创建 `crates/ide-unreal/`（`Cargo.toml`、`src/lib.rs`、`src/engine.rs`、`src/ubt.rs`），将 `crates/ide-workspace/src/unreal/engine.rs` 与 `clang_database.rs` 中的纯 UE 逻辑迁入。
+2. 在 `crates/ide-workspace/src/framework.rs` 定义纯工作区契约：
+   ```rust
+   pub trait ProjectFramework: Send + Sync {
+       fn id(&self) -> &'static str;
+       fn detect(&self, root: &Path) -> bool;
+       fn generated_dirs(&self) -> &'static [&'static str];
+       fn structural_watch_globs(&self) -> &'static [&'static str];
+   }
+   ```
+3. 在 `ide-host/src/project.rs` 中将 `configure_clangd_database` 拆分为 `ClangdConfigurator` 列表，按顺序询问：`UserChosen` → `UnrealConfigurator` → `CMakeConfigurator`。
+4. 保留 `ide-workspace::unreal` 的 re-export 作为过渡层，运行全量测试确认零回归。
+
+**验收标准**：
+- 现有 `ide-workspace::unreal` 全部单元测试通过。
+- `clangd_reads_the_generated_ue_compilation_database` 测试通过。
+- `ide-host/src/project.rs` 通用函数不再直接引用 `ide_workspace::unreal`。
+
+---
+
+### M1 · `UnrealProjectModel` 与三级缓存失效（3–5 天）
+
+**目标**：拿到 UBT 的真实项目模型（include、defines、SharedPCH、module 映射），并彻底根治“改一行 `.cpp` 触发 120s UBT”的问题。
+
+**实现步骤**：
+1. 在 `crates/ide-unreal/src/project_model.rs` 定义核心结构：
+   ```rust
+   pub struct UnrealProjectModel {
+       pub project_file: PathBuf,
+       pub engine_version: String,
+       pub engine_root: PathBuf,
+       pub target: String,
+       pub platform: String,       // Win64 | Mac | Linux
+       pub configuration: String,  // Development | DebugGame | Shipping
+       pub cpp_standard: String,   // c++20 | c++23
+       pub modules: HashMap<String, UnrealModule>,
+       pub dir_to_module: HashMap<PathBuf, String>,
+       pub shared_pch: Option<SharedPchSpec>,
+       pub uht_generated_dirs: Vec<PathBuf>,
+   }
+
+   pub struct UnrealModule {
+       pub name: String,
+       pub include_paths: Vec<PathBuf>,
+       pub defines: Vec<String>,
+       pub forced_includes: Vec<PathBuf>,
+       pub source_dirs: Vec<PathBuf>,
+       pub pch_usage: String,
+   }
+   ```
+2. 按优先级实现三种加载器（写入 `<cache>/<project-key>/unreal/project_model.json`）：
+   - **L1（首选）**：调用 `UnrealBuildTool -Mode=Query -Query=TargetDetails -Project=... <Target> <Platform> <Config> -NoExecCodeGenActions` 并解析 JSON。
+   - **L2（复用）**：若 `Intermediate/ProjectFiles/.Rider/<Platform>/<Config>/<Target>/*.json` 存在且不旧于 `.uproject`/`*.Build.cs`，直接解析复用。
+   - **L3（兜底）**：调用 `GenerateClangDatabase`（追加 `-NoExecCodeGenActions`），避免无谓代码生成。
+3. 修复 `clang_database.rs:185` 硬编码：将 `Intermediate/Build/Win64/UnrealEditor/Inc` 改为从 `UnrealProjectModel.uht_generated_dirs` 动态获取。
+4. 实现三级失效检测器（替换 `is_fresh` 全量遍历）：
+   - 只对 `.uproject`、`.uplugin`、`*.Build.cs`、`*.Target.cs` 以及 `Source/` 下的文件集合签名做哈希比对。
+   - 内容修改（文件内容变但路径集合未变）直接判定为 fresh。
+
+**验收标准**：
+- 对 `RogueLikeGame` 正确解析出全部 module include（~400 条）、宏定义（~95 个）与 `SharedPCH` 信息。
+- 修改任意 `.cpp` 函数体后重新打开/触发检查，UBT 调用次数为 **0**。
+- 增删 `Source/` 下 `.cpp` 或修改 `*.Build.cs` 后能正确标记结构变更并后台刷新。
+
+---
+
+### M2 · 精简 `clangd` 启动参数与 Wrapper `.rsp` 数据库（2–3 天）
+
+**目标**：立竿见影降低 `clangd` 内存占用，并为不带 `clang-cl` 的环境提供零假阳性过渡路径。
+
+**实现步骤**：
+1. 在 `UnrealConfigurator` 中为 UE 项目的 `clangd` 默认注入调优参数（用户显式参数优先）：
+   - `--pch-storage=disk`（preamble 落盘，大幅降低常驻内存）
+   - `--malloc-trim`（平台支持时启用）
+   - `--header-insertion=never`
+   - `--clang-tidy=0`
+   - `--limit-results=100`
+2. 实现 `crates/ide-unreal/src/wrapper_db.rs`：
+   - 基于 `UnrealProjectModel` 为每个翻译单元生成 wrapper `.rsp`（展开原有 `@*.rsp`，补全真实 `/I`、module `-D` 宏、`UHT Generated Inc` 目录）。
+   - 提供设置项开关 `unreal.clangd.forceSharedPchInclude`（默认关闭，仅作 M3 不可用时的过渡：追加 `/FI SharedPCH....h`）。
+3. 原子写入 `compile_commands.json`（先写 `.tmp`，校验通过后再 rename，避免 clangd 读到半截文件）。
+
+**验收标准**：
+- 开启过渡开关后，`RLGTower.h` 与 `RLGDataTypes.h` 的 `FVector_NetQuantize` / `UAnimMontage` 诊断清零。
+- 记录 M2 基线的 RAM、首开延迟与冷索引耗时，供 M3 对比验证。
+
+---
+
+### M3 · 归一化 `clang-cl` SharedPCH 流水线（5–8 天）
+
+**目标**：把首开 preamble 从 ~30s / 305MB 降至 **1–2s**，并实现跨项目共享引擎级 `.pch`。
+
+**实现步骤**：
+1. 实现三级 `clang-cl` 探测与版本锁校验（`crates/ide-unreal/src/pch_pipeline.rs`）：
+   - **Tier A**：内置或通过 `ide-tools` 下载的 `clang-cl`（LLVM 23.1，与内置 `clangd` 严格同主版本）。
+   - **Tier B**：系统已装 `clang-cl`，运行 `clang-cl --version` 解析主版本，与 `clangd --version` 主版本不一致则跳过。
+   - **Tier C**：无匹配 `clang-cl` 时降级回 M2 模式，并通过状态栏事件暴露当前模式。
+2. 计算归一化全局 PCH Key：
+   - Key 组成：`engine_version` + `llvm_major_minor` + `platform_arch` + `configuration` + `target_type (Editor/Game/Server)` + `pch_variant_name` + `cpp_standard` + `normalized_global_defines_hash`。
+   - **严禁** 将项目特定 module 的 `*_API` 导出宏或项目私有 `/I` 路径打进该 PCH。
+   - 输出路径：`<app_data>/unreal-pch/<key>/SharedPCH.pch`（带 `.meta.json` 记录关键引擎头 mtime/size）。
+3. 构建命令模板：
+   - 先使用 `clang-cl` 将引擎 `SharedPCH` 包装头编译为 `SharedPCH.pch`（带 `-Xclang -emit-pch` 与归一化宏/引擎头 `/I`）。
+   - 对目标翻译单元重写 `compile_commands.json`：驱动替换为 `clang-cl`，参数顺序严格为：
+     1. `-Xclang -include-pch -Xclang <SharedPCH.pch>`
+     2. `-FI Definitions.<Module>.h`（或 module 专属 `-D`）
+     3. module 专属 `/I` 与 `UHT Generated Inc`
+     4. 目标 `.cpp` 文件
+   - 若该 module `pch_usage == NoPCHs`，则跳过 `-include-pch`。
+4. 原子准入自检：
+   - 在切换新数据库前，从每个游戏 module 抽样 1 个代表 TU，执行 `clangd --check=<file> --compile-commands-dir=<tmp>`（设短超时），确认无崩溃/驱动错误后再原子替换。
+5. 增加 LRU 磁盘回收：超过配置上限（默认 5GB）时清理最久未使用的旧版本 `.pch`。
+
+**验收标准**：
+- 首次打开新文件 preamble 从 ~30s 降至 **1–2s**。
+- 打开同引擎版本的第二个 UE 项目时，全局 `SharedPCH.pch` 命中缓存，**0 次重新编译 PCH**。
+- 中型 UE 项目下 IDE + `ide-index` + `clangd` 总常驻内存 **≤ 1.2GB**。
+- 状态栏准确展示 `SharedPCH Ready` / `Wrapper /FI` / `NoPCH Degraded`。
+
+---
+
+### M4 · UE 语法感知与轻量反射索引（4–6 天）
+
+**目标**：让 `ide-index` 成为真正的毫秒级 UE 符号与反射骨架。
+
+**实现步骤**：
+1. 在 `crates/ide-language/src/syntax/grammars.rs` 为 `Spec` 增加可选的 `framework_overrides`：当文件位于 UE 项目中时，优先使用 UE 版 `outline.scm`（后续可平滑评估切换 `tree-sitter-unreal-cpp`）。
+2. 新建 `crates/ide-language/queries/unreal/outline.scm`：
+   - 将 `UCLASS()`、`USTRUCT()`、`UENUM()`、`UINTERFACE()` 修饰的类型标记为带 `reflection` flavor 的类型符号。
+   - 将 `UPROPERTY(...)` / `UFUNCTION(...)` 成员提取为 `Field` / `Method`。
+   - 跳过 `GENERATED_BODY()` / `GENERATED_UCLASS_BODY()`，不产生垃圾符号。
+3. 在 `crates/ide-index/src/worker.rs` 增加轻量过滤 hooks：
+   - 匹配 `*.generated.h` 时跳过符号提取（保留磁盘文件供 `clangd` include）。
+4. 新建 `crates/ide-unreal/src/reflection.rs`：
+   - 并发扫描 `Source/` 提取映射表：
+     `ClassName -> { kind, header, bases, module, generated_header, specifiers }`
+   - 持久化进 `ide-index` 快照（`redb` + `postcard`），随项目热启动直接加载。
+
+**验收标准**：
+- 项目热启动可搜索/可跳转时间 **< 500ms**。
+- Search Everywhere 中无 `GENERATED_BODY`、`Z_Construct_*` 等垃圾符号，且可按反射类型精准检索。
+- 反射表准确列出 `UCLASS` 的基类与对应 `.generated.h` 路径。
+
+---
+
+### M5 · 跨项目共享引擎头索引与编辑器联动预留（5–8 天）
+
+**目标**：在不把数万个引擎文件塞进 `clangd` 内存的前提下，实现引擎 API 毫秒级搜索与导航；补齐缺失 `.generated.h` 的友好体验。
+
+**实现步骤**：
+1. **全局只读引擎公共头索引**：
+   - 白名单扫描 `Engine/Source/Runtime/*/Public`、`Engine/Source/Editor/*/Public`（排除 `Private/`、`ThirdParty/`）。
+   - 使用 `ide-index` 同款 `redb` + 快照格式保存到 `<app_data>/unreal-engine-index/<UEVersion>/`。
+   - 所有使用同一 `UEVersion` 的项目只读共享该索引，并据此限制 `clangd` `--background-index` 范围（仅聚焦游戏 `Source/` 与直接插件）。
+2. **UE 专属导航增强**（参考 `ide-lsp/src/unity.rs` 先例）：
+   - `Super` / `StaticClass()` 优先通过反射表补齐或快速跳转。
+   - 当检测到某反射头文件缺少对应 `*.generated.h` 时，发出可操作的诊断提示（“运行 UHT 生成”）而非裸编译错误。
+3. **预留 T3 运行时接口**：
+   - 在 `crates/ide-unreal/` 定义可选 `EditorLink` traits，为后续接入 Live Coding、颜色化日志与蓝图派生类反查预留位置（默认关闭，0 内存开销）。
+
+**验收标准**：
+- 搜索 `AActor`、`UAnimMontage`、`FVector_NetQuantize` 等引擎类型毫秒级返回结果，且不依赖 `clangd` 完成后台索引。
+- 两个同版本 UE 项目共享同一份引擎只读索引，磁盘无重复构建。
+
+## 5. 风险矩阵与回退策略
+
+| 风险 | 影响 | 预防与回退 |
+| --- | --- | --- |
+| **归一化 PCH 与引擎条件编译宏冲突** | 少数引擎头 AST 不一致 | 把 `WITH_EDITOR`、`UE_BUILD_*`、`CppStd` 纳入 PCH key；M3 抽样 `clangd --check` 把关 |
+| **`clang-cl` 与 `clangd` 版本错配** | `-include-pch` 直接拒读 | 启动/构建前强校验 LLVM 主版本；不一致自动降级并在状态栏告警 |
+| **安装包体积增加（200–300MB）** | 发行包变大 | 复用 `ide-tools` 按需下载机制，同时支持 UE 特供版预打包 |
+| **UBT `Query TargetDetails` 在旧引擎不可用** | 无法走 L1 数据源 | 自动按 L1 → L2（Rider JSON）→ L3（`GenerateClangDatabase -NoExecCodeGenActions`）回退 |
+| **用户已有自定义 `compile_commands.json` / `.clangd`** | 覆盖用户配置 | 严格尊重现有 `user_database_chosen` 检查，用户显式配置永远优先 |
