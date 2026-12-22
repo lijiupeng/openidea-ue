@@ -1,6 +1,10 @@
-# OpenIDEA — contributor guide
+# OpenIDEA UE — contributor guide
 
 Rust + Tauri 2 desktop IDE with full-featured, multi-language code intelligence.
+This repository is OpenIDEA UE, the Unreal Engine edition of the open-source OpenIDEA project:
+it adds Unreal Engine project support, the editor / game / dedicated-server run configurations
+and a UBT-generated clangd compilation database for UEC++ navigation (with clangd and lldb-dap
+built in). See `docs/en/languages/unreal.mdx` and `crates/ide-workspace/src/unreal/`.
 Visual style: rounded content islands on a grey frame, low-contrast greys, one cool accent;
 Islands Light is the default theme. `src/styles/tokens.css` is the source of truth for colours
 and metrics; `DESIGN.md` and `PRODUCT.md` describe the design system and who the product is for.

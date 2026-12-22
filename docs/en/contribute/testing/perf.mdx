@@ -106,7 +106,7 @@ Each report records medians and spread over the measured runs for:
 - `roslynPeakRssMb` and `roslynSettledRssMb`: peak and settled RSS summed over the Roslyn process tree, sampled every 100 ms and settled after `--settle-ms` idle;
 - `guidDefinitionFirstMs` and `guidDefinitionWarmMs`: first and median follow-up `lsp_goto` on a Unity `guid:` reference through `openidea-server`.
 
-The machine (`os`, CPU, cores, RAM) and tool versions (.NET SDK, Roslyn, Node, `openidea-server`) are recorded in `report.json` and `report.md`. `report.json` retains per-trial metrics, raw per-keystroke/GUID latencies, correctness checks and errors; a failed warmup or measured trial makes the command exit nonzero. Compare before and after on the same machine and with the same target sizes. See [`perf/csharp/README.md`](https://github.com/l0ng-ai/openidea/blob/main/perf/csharp/README.md) for the report format.
+The machine (`os`, CPU, cores, RAM) and tool versions (.NET SDK, Roslyn, Node, `openidea-server`) are recorded in `report.json` and `report.md`. `report.json` retains per-trial metrics, raw per-keystroke/GUID latencies, correctness checks and errors; a failed warmup or measured trial makes the command exit nonzero. Compare before and after on the same machine and with the same target sizes. See [`perf/csharp/README.md`](https://github.com/lijiupeng/openidea-ue/blob/main/perf/csharp/README.md) for the report format.
 
 ## Code intelligence: `pnpm eval`
 
@@ -118,7 +118,7 @@ Raw attempts, warmups, results and partial timeout timings remain in `target/eva
 
 ## Budgets and baselines
 
-[`perf/budgets.json`](https://github.com/l0ng-ai/openidea/blob/main/perf/budgets.json) holds upper bounds (lower is better):
+[`perf/budgets.json`](https://github.com/lijiupeng/openidea-ue/blob/main/perf/budgets.json) holds upper bounds (lower is better):
 
 - `ui`: `<scenario>.<metric>` → bound, compared with the median of the measured runs; enforced at CPU 1x only;
 - `rust`: Criterion bench id → mean in microseconds;
@@ -148,4 +148,4 @@ Each run launches the app on the project, waits until it is ready (the process t
 
 Reports retain failed trials and warmups, display per-cell valid/attempted counts, and distinguish unsupported metrics from missing required values. Startup timeouts, crashes, forced shutdowns and interruptions fail the command. Quit/cache commands have explicit deadlines; cleanup runs even after observation failures. See the comparison README for the unchanged CPU-settled readiness proxy and daemon exclusions.
 
-Use release builds only; the script refuses to run while another instance of the same executable is running. See [`perf/compare/README.md`](https://github.com/l0ng-ai/openidea/blob/main/perf/compare/README.md) for fair-run rules and platform notes.
+Use release builds only; the script refuses to run while another instance of the same executable is running. See [`perf/compare/README.md`](https://github.com/lijiupeng/openidea-ue/blob/main/perf/compare/README.md) for fair-run rules and platform notes.

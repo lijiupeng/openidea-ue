@@ -53,7 +53,7 @@ editor-scheme = "themes/harbor-night.scheme.json"   # 可选
 }
 ```
 
-- **`tokens`** 是 [`src/styles/tokens.css`](https://github.com/l0ng-ai/openidea/blob/main/src/styles/tokens.css)
+- **`tokens`** 是 [`src/styles/tokens.css`](https://github.com/lijiupeng/openidea-ue/blob/main/src/styles/tokens.css)
   中的 CSS 变量，也是 IDE 唯一的颜色来源。组件从不直接写颜色值，所以每个表面、边框、文字颜色、语法颜色和状态颜色都可以通过 token 设置。
   下文的“Token 参考”列出了全部 token。
 - **`kind`** 选择内置的基础主题。主题生效时，IDE 实际运行在 Islands 深色或 Islands 浅色上，主题没有设置的 token
@@ -230,7 +230,7 @@ pnpm theme:import-intellij path/to/MyTheme.theme.json path/to/MyTheme.icls --out
 | `--bg-toggle-*`                                    | `ToggleButton.onBackground`, `.offBackground`, `.buttonColor`              |
 | `--bg-feedback-*`, `--border-feedback-*`           | `Banner.infoBackground`, `Banner.errorBorderColor`, …                      |
 
-完整的表是 [`src/features/plugins/intellijTheme.ts`](https://github.com/l0ng-ai/openidea/blob/main/src/features/plugins/intellijTheme.ts)
+完整的表是 [`src/features/plugins/intellijTheme.ts`](https://github.com/lijiupeng/openidea-ue/blob/main/src/features/plugins/intellijTheme.ts)
 中的 `UI_KEYS`。
 
 #### `.icls` 到编辑器配色方案

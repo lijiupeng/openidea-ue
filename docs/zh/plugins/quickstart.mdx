@@ -13,7 +13,7 @@ description: "安装插件工具，生成一个 Rust 插件，构建后链接到
 <Steps>
   <Step title="安装 openidea-plugin 工具">
     ```sh
-    cargo install --locked --git https://github.com/l0ng-ai/openidea ide-host --bin openidea-plugin
+    cargo install --locked --git https://github.com/lijiupeng/openidea-ue ide-host --bin openidea-plugin
     ```
 
     这会从 `main` 分支构建工具。想和某个已发布的 IDE 版本保持一致，加上 `--tag v<version>`（例如 `--tag v0.1.40`）。每个 release 也附带 Linux x64 版本的二进制 `openidea-plugin-linux-x86_64.gz`。
@@ -39,7 +39,7 @@ description: "安装插件工具，生成一个 Rust 插件，构建后链接到
 
     id 的格式是 `<publisher>.<name>`。发布时用前缀（这里是 `acme`）对应的发布者密钥签名；不传 `--id` 时 id 由文件夹名推导。`--name` 设置显示名称。
 
-    SDK 依赖指向本仓库中与工具版本对应的 tag（`{ git = "https://github.com/l0ng-ai/openidea", tag = "v…" }`）。传 `--sdk <path to sdk/rust/openidea-plugin>` 可以改用本地检出的 SDK。
+    SDK 依赖指向本仓库中与工具版本对应的 tag（`{ git = "https://github.com/lijiupeng/openidea-ue", tag = "v…" }`）。传 `--sdk <path to sdk/rust/openidea-plugin>` 可以改用本地检出的 SDK。
 
     其他模板：`--template theme`、`--template icon-theme`、`--template language`，这些都不需要代码。
 

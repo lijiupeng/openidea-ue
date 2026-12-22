@@ -5,6 +5,8 @@ description: "OpenIDEA 是一款开源 IDE，沿用 IntelliJ IDEA 的使用方�
 
 OpenIDEA 把 IntelliJ IDEA 的使用方式（快捷键、工具窗口、随处搜索的习惯）带到一个以 Rust 为核心的原生桌面应用里。支持 macOS、Windows 和 Linux，采用 Apache 2.0 许可证。
 
+本仓库是 **OpenIDEA UE**，即 OpenIDEA 的 Unreal Engine 特供版：新增 Unreal Engine 项目支持、编辑器 / 游戏 / 专用服务器三种运行配置，以及由 UBT 生成的 clangd 编译数据库（用于 UEC++ 导航），并内置 clangd 和 lldb-dap。详见 [Unreal Engine](/zh/languages/unreal)。
+
 用过 IntelliJ IDEA、PyCharm 或其他 JetBrains IDE 的话，大部分经验可以直接沿用：连按两下 <kbd>Shift</kbd> 打开随处搜索，`⌥↵` / `Alt+Enter` 显示上下文操作，默认快捷键方案与 IDEA 一致。从 VS Code 或 Eclipse 过来，也有对应的内置快捷键方案。
 
 ## 亮点
@@ -30,7 +32,7 @@ OpenIDEA 把 IntelliJ IDEA 的使用方式（快捷键、工具窗口、随处�
 | 空闲 CPU              | 单核的 **4 %** | 单核的 7 %             |
 | 退出                  | **0.3 s**      | 5.9 s                  |
 
-测试使用 `main` 分支的 OpenIDEA release 构建，以及默认设置和插件的 IDEA，环境为 Windows 11、32 核 AMD、62 GB 内存。IDEA 对 Python 的分析更深入，所以两边的“就绪”并不代表完成了同样多的工作。两者都以相同方式从外部测量：可以用 [`perf/compare`](https://github.com/l0ng-ai/openidea/blob/main/perf/compare) 在自己的机器和项目上复现。
+测试使用 `main` 分支的 OpenIDEA release 构建，以及默认设置和插件的 IDEA，环境为 Windows 11、32 核 AMD、62 GB 内存。IDEA 对 Python 的分析更深入，所以两边的“就绪”并不代表完成了同样多的工作。两者都以相同方式从外部测量：可以用 [`perf/compare`](https://github.com/lijiupeng/openidea-ue/blob/main/perf/compare) 在自己的机器和项目上复现。
 
 ## 下一步
 

@@ -31,6 +31,7 @@ When a project opens, OpenIDEA scans its build files (also in nested projects of
 | `.csproj` / `.sln`                                                                                | .NET projects and tests                                                                                                                                             |
 | `Makefile`, `justfile`                                                                            | Make and just targets                                                                                                                                               |
 | `project.godot`                                                                                   | Godot                                                                                                                                                               |
+| `*.uproject`                                                                                      | Unreal Editor, Unreal Game (`-game`) and Unreal Server (`-server`); see [Unreal Engine](/en/languages/unreal)                                                       |
 
 Plugins can contribute more detectors. Detected configurations reload when a build file changes; run **Reload Run Configurations** from Find Action to force it.
 
@@ -92,25 +93,26 @@ Open **Run › Edit Configurations…** (also in the run widget menu). The **Run
 
 ### Configuration types
 
-| Type                                                    | Runs                                                                           |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| **Shell Script**                                        | A script file, script text or a command line                                   |
-| **Program**                                             | An executable with arguments                                                   |
-| **npm**                                                 | A `package.json` script with npm, pnpm, yarn or bun                            |
-| **Gradle** / **Maven**                                  | Gradle tasks or Maven goals, optionally through the wrapper                    |
-| **Application** / **JAR Application** / **Spring Boot** | A Java main class, an executable JAR, a Spring Boot application                |
-| **Tomcat Server**                                       | A WAR application in a local Tomcat                                            |
-| **Python**                                              | A Python script or `-m` module                                                 |
-| **pytest** / **Django tests**                           | pytest tests, `manage.py test`                                                 |
-| **Flask server** / **FastAPI**                          | `flask run`, `uvicorn module:app`                                              |
-| **Celery**                                              | A Celery worker (with Beat), or one task sent with `celery call`               |
-| **Ruby** / **Rake** / **RSpec**                         | A Ruby script, a Rake task, RSpec examples                                     |
-| **PHPUnit**                                             | PHPUnit tests                                                                  |
-| **Go Build** / **Go Test**                              | A Go application, Go tests                                                     |
-| **.NET Project** / **dotnet test**                      | A .NET project with a launch profile, .NET tests                               |
-| **Godot**                                               | A Godot project's main scene or a chosen scene                                 |
-| **Dockerfile** / **Docker Image** / **Docker Compose**  | A container built from a Dockerfile or started from an image, Compose services |
-| **Compound**                                            | Several configurations together                                                |
+| Type                                                    | Runs                                                                               |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| **Shell Script**                                        | A script file, script text or a command line                                       |
+| **Program**                                             | An executable with arguments                                                       |
+| **npm**                                                 | A `package.json` script with npm, pnpm, yarn or bun                                |
+| **Gradle** / **Maven**                                  | Gradle tasks or Maven goals, optionally through the wrapper                        |
+| **Application** / **JAR Application** / **Spring Boot** | A Java main class, an executable JAR, a Spring Boot application                    |
+| **Tomcat Server**                                       | A WAR application in a local Tomcat                                                |
+| **Python**                                              | A Python script or `-m` module                                                     |
+| **pytest** / **Django tests**                           | pytest tests, `manage.py test`                                                     |
+| **Flask server** / **FastAPI**                          | `flask run`, `uvicorn module:app`                                                  |
+| **Celery**                                              | A Celery worker (with Beat), or one task sent with `celery call`                   |
+| **Ruby** / **Rake** / **RSpec**                         | A Ruby script, a Rake task, RSpec examples                                         |
+| **PHPUnit**                                             | PHPUnit tests                                                                      |
+| **Go Build** / **Go Test**                              | A Go application, Go tests                                                         |
+| **.NET Project** / **dotnet test**                      | A .NET project with a launch profile, .NET tests                                   |
+| **Godot**                                               | A Godot project's main scene or a chosen scene                                     |
+| **Unreal Engine**                                       | `UnrealEditor.exe <project>.uproject` with optional arguments (`-game`, `-server`) |
+| **Dockerfile** / **Docker Image** / **Docker Compose**  | A container built from a Dockerfile or started from an image, Compose services     |
+| **Compound**                                            | Several configurations together                                                    |
 
 The debugger adds attach-only types such as **Remote JVM Debug**, **Go Remote**, **Python Remote Debug (debugpy)**, **Attach to Node.js** and **PHP Remote Debug (Xdebug)**; see [Debugging](/en/guide/debugging). Plugins can add their own types.
 

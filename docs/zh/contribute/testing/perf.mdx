@@ -106,7 +106,7 @@ pnpm perf:csharp -- --runs 8 --warmup 0 --settle-ms 3000
 - `roslynPeakRssMb` 与 `roslynSettledRssMb`：每 100 ms 采样一次 Roslyn 进程树 RSS 的峰值，以及空闲 `--settle-ms` 后的稳定值；
 - `guidDefinitionFirstMs` 与 `guidDefinitionWarmMs`：通过 `openidea-server` 对 Unity `guid:` 引用执行第一次和后续中位数 `lsp_goto` 的耗时。
 
-`report.json` 和 `report.md` 会记录机器信息（`os`、CPU、核心数、内存）和工具版本（.NET SDK、Roslyn、Node、`openidea-server`）。`report.json` 保留每次尝试的指标、原始按键/GUID 延迟、正确性检查和错误；预热或测量尝试失败都会使命令以非零状态退出。请在同一台机器、相同目标规模下比较改动前后结果。报告格式见 [`perf/csharp/README.md`](https://github.com/l0ng-ai/openidea/blob/main/perf/csharp/README.md)。
+`report.json` 和 `report.md` 会记录机器信息（`os`、CPU、核心数、内存）和工具版本（.NET SDK、Roslyn、Node、`openidea-server`）。`report.json` 保留每次尝试的指标、原始按键/GUID 延迟、正确性检查和错误；预热或测量尝试失败都会使命令以非零状态退出。请在同一台机器、相同目标规模下比较改动前后结果。报告格式见 [`perf/csharp/README.md`](https://github.com/lijiupeng/openidea-ue/blob/main/perf/csharp/README.md)。
 
 ## 代码智能：`pnpm eval`
 
@@ -118,7 +118,7 @@ pnpm perf:csharp -- --runs 8 --warmup 0 --settle-ms 3000
 
 ## 预算与基线
 
-[`perf/budgets.json`](https://github.com/l0ng-ai/openidea/blob/main/perf/budgets.json) 保存上限（越低越好）：
+[`perf/budgets.json`](https://github.com/lijiupeng/openidea-ue/blob/main/perf/budgets.json) 保存上限（越低越好）：
 
 - `ui`：`<scenario>.<metric>` → 上限，与多次测量的中位数比较；只在 CPU 1x 时强制检查；
 - `rust`：Criterion 基准 id → 平均值（微秒）；
@@ -148,4 +148,4 @@ python perf/compare/bench.py ~/src/some-project --runs 5 --wipe-caches   # 冷�
 
 报告保留失败尝试和预热，逐单元格显示有效/尝试次数，并区分不支持的指标与缺失的必需指标。启动超时、崩溃、强制关闭和中断都会使命令失败。退出及清缓存命令有明确期限，观察失败后仍会清理。CPU 平静就绪代理和守护进程排除策略保持不变，详见对比工具 README。
 
-只使用 release 构建；同一可执行文件已有实例在运行时脚本会拒绝执行。公平测量的规则和各平台说明见 [`perf/compare/README.md`](https://github.com/l0ng-ai/openidea/blob/main/perf/compare/README.md)。
+只使用 release 构建；同一可执行文件已有实例在运行时脚本会拒绝执行。公平测量的规则和各平台说明见 [`perf/compare/README.md`](https://github.com/lijiupeng/openidea-ue/blob/main/perf/compare/README.md)。

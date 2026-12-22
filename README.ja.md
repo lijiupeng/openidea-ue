@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  使い慣れた IDE を、Rust で再構築。
+  OpenIDEA UE — OpenIDEA の Unreal Engine エディション。
 </p>
 
 <p align="center">
@@ -14,46 +14,57 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/l0ng-ai/openidea/releases/latest"><b>ダウンロード</b></a>
+  <a href="https://github.com/lijiupeng/openidea-ue/releases/latest"><b>ダウンロード</b></a>
   &nbsp;·&nbsp;
-  <a href="https://openidea.sh">公式サイト</a>
+  <a href="docs/en/languages/unreal.mdx">Unreal Engine ドキュメント</a>
   &nbsp;·&nbsp;
-  <a href="https://openidea.sh/en/introduction">ドキュメント</a>
+  <a href="#ue-の機能">UE の機能</a>
   &nbsp;·&nbsp;
-  <a href="#ベンチマーク">ベンチマーク</a>
+  <a href="#ソースからビルド">ソースからビルド</a>
   &nbsp;·&nbsp;
-  <a href="#プラグイン">プラグイン</a>
-  &nbsp;·&nbsp;
-  <a href="#コミュニティ">コミュニティ</a>
+  <a href="#上流プロジェクト">上流プロジェクト</a>
 </p>
 
-https://github.com/user-attachments/assets/234dd54c-1255-4b3a-b35c-533d78d737c0
+## OpenIDEA UE
 
-OpenIDEA は、キーマップ、ツールウィンドウ、すべてを検索する操作感など、IntelliJ IDEA
-のワークフローを Rust コアのネイティブアプリとして実現します。
+OpenIDEA UE はオープンソースの [OpenIDEA](https://github.com/l0ng-ai/openidea) プロジェクトのフォークで、**Unreal Engine エディション**として仕上げたものです。OpenIDEA のすべての機能（IntelliJ IDEA のキーマップとツールウィンドウ、60 以上の言語、デバッガー、Git、ターミナル、データベースおよび HTTP クライアント）を引き継ぎつつ、Unreal Engine プロジェクト（UEC++）向けの特別な修正と最適化を加えています：
 
-エディター、コードインサイト、デバッガー、Git、ターミナル、データベースおよび HTTP クライアントを備え、
-60 以上の言語に対応。macOS、Windows、Linux 向けビルドを提供しています。
+- **Unreal プロジェクトを一級のプロジェクト種別として扱います。** トップレベルに `.uproject` を持つフォルダーは Unreal Engine プロジェクトとして認識されます。プロジェクトツールウィンドウは **Unreal** ペインに切り替わり、UBT が生成するフォルダー（`Binaries`、`Intermediate`、`Saved`、`DerivedDataCache`）と生成されたソリューションファイルを隠し、`EngineAssociation` が解決するエンジンを表示します。Unreal が生成する `.sln` が .NET の実行構成を呼び出すこともなくなります。
+- **Unreal の実行とデバッグ。** **Unreal Editor**、**Unreal Game**（`-game`）、**Unreal Server**（`-server`）の 3 つの実行構成が、登録済みの `UnrealEditor.exe` をプロジェクト付きで起動し、`lldb-dap` でデバッグします。
+- **clangd が UEC++ を理解します。** Unreal プロジェクトを開くと、OpenIDEA はバックグラウンドで UnrealBuildTool の `GenerateClangDatabase` モードを実行し、`compile_commands.json` をプロジェクトのビルドキャッシュに書き出して clangd に渡します（`--compile-commands-dir`）。これにより補完、ナビゲーション、診断、リファクタリングが、プロジェクトの実際のエンジンインクルードパス、UHT が生成したヘッダー、ターゲットのマクロを使えるようになります。ソースファイルや UHT 生成ヘッダーが変わるとデータベースは自動で更新され、自分で用意した `compile_commands.json` や `.clangd` のデータベースが常に優先されます。
+- **clangd と lldb-dap を内蔵。** UE エディションには clangd と lldb-dap が標準で組み込まれており、C/C++ のコードインテリジェンスとネイティブデバッグが追加インストールなしで使えます。
 
-macOS では Homebrew を使ってインストールすることもできます：
+詳しくは [Unreal Engine ドキュメント](docs/en/languages/unreal.mdx) を、ドキュメントサイト全体（英語・簡体字中国語）は [docs/](docs/en/introduction.mdx) をご覧ください。
+
+## 上流プロジェクト
+
+OpenIDEA UE は、IntelliJ IDEA に着想を得たオープンソース IDE である [l0ng-ai/openidea](https://github.com/l0ng-ai/openidea)（Apache 2.0 ライセンス）をベースにしています。このリポジトリはフォークであり、IDE のコア、言語サポート、プラグインエコシステムは上流プロジェクトによるもので、このフォークが Unreal Engine のサポートと最適化を追加しています。
+
+## ソースからビルド
+
+OpenIDEA は Tauri 2 アプリです。Rust バックエンド（`crates/`、`src-tauri/`）と React + TypeScript フロントエンド（`src/`）があり、両方のツールチェーンが必要です（Rust ≥ 1.96、Node 22.22.2 以降、pnpm 11、Tauri のシステム依存関係）。
 
 ```bash
-brew install --cask l0ng-ai/tap/openidea
+git clone https://github.com/lijiupeng/openidea-ue.git
+cd openidea-ue
+pnpm install
+pnpm tauri dev
 ```
 
-## スポンサー
+前提条件、チェック、よくある落とし穴は[開発環境](docs/en/contribute/setup.mdx)を参照してください。
 
-<table>
-  <tr>
-    <td width="180" align="center"><a href="https://openidea.hualong-ai.com/"><img src=".github/assets/hualong.png" alt="HuaLongAI" width="150"></a></td>
-    <td><strong>HuaLongAI</strong> による本プロジェクトへのスポンサーシップに感謝します！<br>HuaLongAI は Codex、DeepSeek、Claude モデル向けの安定した高効率 API リレーサービスで、公式ソースへの 100% 直接アクセス、劣化のないモデル、99.2% 以上の平均 SLA を提供しています。1 行単位で確認可能な透明性の高いトークン従量課金に加え、法人契約や請求書発行にも対応しています。<a href="https://openidea.hualong-ai.com/">OpenIDEA 経由で登録すると $2 分の無料クレジットを獲得できます。</a></td>
-  </tr>
-</table>
+## OpenIDEA から引き継いだ機能
+
+- 60 以上の言語に対応するエディター、コードインサイト、デバッガー、Git、ターミナル、データベースおよび HTTP クライアント。macOS、Windows、Linux 向けビルド。
+- IntelliJ IDEA のワークフロー：キーマップ、ツールウィンドウ、すべてを検索する操作感、`Alt+Enter` のクイックフィックス。
+- サンドボックス化された WebAssembly プラグイン：アクション、補完、クイックフィックス、ツールウィンドウ、カスタムエディター、テーマ、ファイルアイコン、言語。
+- ツールウィンドウ内の AI コーディングエージェントと、内蔵 MCP サーバーによる IDE 自身のツール提供。
+- SSH または開発コンテナー経由のリモート開発（バックエンドは `openidea-server`）。
 
 ## ベンチマーク
 
 キャッシュが温まった状態で [freqtrade](https://github.com/freqtrade/freqtrade)（Python、約 770 ファイル）を
-開いた際の 5 回計測の中央値：
+開いた際の 5 回計測の中央値（上流 OpenIDEA の計測値）：
 
 |                                | OpenIDEA             | IntelliJ IDEA 2026.2.3 |
 | ------------------------------ | -------------------- | ---------------------- |
@@ -64,36 +75,17 @@ brew install --cask l0ng-ai/tap/openidea
 | アイドル時 CPU                 | 1 コアあたり **4 %** | 1 コアあたり 7 %       |
 | 終了                           | **0.3 s**            | 5.9 s                  |
 
-`main` ブランチの OpenIDEA リリースビルドと、デフォルト設定およびプラグインの IDEA を使用し、
+上流プロジェクトの `main` ブランチの OpenIDEA リリースビルドと、デフォルト設定およびプラグインの IDEA を使用し、
 Windows 11、32 コア AMD、62 GB RAM 環境で計測しました。
 IDEA は Python をより深く解析するため、双方の「準備完了」は同じ作業量を意味するものではありません。
 どちらも外部から同じ方法で計測しています。ご自身のマシンやプロジェクトで実行するには [`perf/compare`](perf/compare) を参照してください。
 
-## プラグイン
+## コントリビュート
 
-プラグインにより、アクション、補完、クイックフィックス、ツールウィンドウ、カスタムエディター、
-テーマ、ファイルアイコン、言語サポートを追加できます。プラグインはサンドボックス化された WebAssembly
-コンポーネントとして動作し、テーマ、アイコンテーマ、言語サポートはコード不要で作成できます。
-
-「Settings › Plugins」からインストールするか、`openidea-plugin new` で独自のプラグインを作成できます。
-詳細は [Writing OpenIDEA plugins](https://openidea.sh/en/plugins) を参照してください。
-プラグイン API は現在プレビュー版です。
-
-## コミュニティ
-
-- [Discord](https://discord.gg/AsZqMgxZm) — 質問、フィードバック、リリース情報。
-- QQ グループ（ID `959996167`）— スキャンして参加：
-
-  <img src=".github/assets/qq-group-qr.png" alt="OpenIDEA QQ グループ QR コード" width="200">
-
-- WeChat グループ — スキャンして参加：
-
-  <img src=".github/assets/wechat-group-8.png" alt="WeChat グループ QR コード" width="200">
-
-- コントリビュート：[CONTRIBUTING.md](CONTRIBUTING.md) と[コントリビューター向けドキュメント](https://openidea.sh/en/contribute/setup)を参照してください。
+プロジェクトのルール、コーディング規約、チェック項目は [CONTRIBUTING.md](CONTRIBUTING.md) と [AGENTS.md](AGENTS.md) を参照してください。このフォークへの issue と pull request は [lijiupeng/openidea-ue](https://github.com/lijiupeng/openidea-ue/issues) に送ってください。
 
 ## ライセンス
 
 [Apache 2.0](LICENSE)。同梱されているサードパーティ製アセットは [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md) に記載されています。
 
-<sub>JetBrains とは関係ありません。IntelliJ IDEA は JetBrains s.r.o. の商標です。</sub>
+<sub>JetBrains とは関係ありません。IntelliJ IDEA は JetBrains s.r.o. の商標です。OpenIDEA UE は l0ng-ai/openidea のフォークであり、上流の OpenIDEA プロジェクトとは関係ありません。</sub>

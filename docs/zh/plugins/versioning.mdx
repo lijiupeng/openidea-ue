@@ -3,7 +3,7 @@ title: "API 版本与兼容"
 description: "engines.openidea、插件 API 从 1.0 到 1.25 的各个版本，以及让已发布插件在新 IDE 中继续加载的规则。"
 ---
 
-插件 API 只有一个版本号：[`wit/`](https://github.com/l0ng-ai/openidea/tree/main/wit) 中 WIT 包的版本（当前为 `openidea:plugin@1.25.0`）。宿主的引擎版本和 SDK 的 `API_VERSION` 始终与它一致，SDK 里也带着一份完全相同的 WIT 文件。
+插件 API 只有一个版本号：[`wit/`](https://github.com/lijiupeng/openidea-ue/tree/main/wit) 中 WIT 包的版本（当前为 `openidea:plugin@1.25.0`）。宿主的引擎版本和 SDK 的 `API_VERSION` 始终与它一致，SDK 里也带着一份完全相同的 WIT 文件。
 
 <Note>插件系统目前是预览版。下面的兼容规则适用于已发布的 1.x 版本；`main` 上尚未发布的内容在发布前仍可能变化。</Note>
 
@@ -38,7 +38,7 @@ description: "engines.openidea、插件 API 从 1.0 到 1.25 的各个版本，�
 | 1.24.0 | OpenIDEA 0.1.61 | 通过 `agents.limits` 权限使用 `agents.usage-limits` 读取智能体报告的用量限额并订阅 `agent-limits-changed` 事件；网页编辑器标签页计数/文本徽章（`views.set-web-tab-badge` / `host::set_web_tab_badge`），可在按 key 管理的网页编辑器标签页（`[[contributes.webTabs]]`）上显示紧凑计数或短标签（`1`–`99+`，最多 4 个字符）或状态圆点；`[[contributes.documentIndexers]]` 的 `filenames`：文档索引器可按文件名（`BUILD`、`.bazelrc`、`*.bzl.template`）匹配文件，而不只按扩展名；原生只读变更评审（`change-review`），支持文件树、差异预览和快照查看；使用 `editor.refresh-line-markers` 刷新受信项目中单个文件或整个项目的行标记；高风险 `project.structure` 授权下的 `project-structure.set`：插件提供源代码根、排除文件夹、库、模块 JDK 和模块依赖，仅保存在内存中，并合并到用户的项目结构之下；`[[contributes.projectGenerators]]`：插件提供的新建项目生成器，支持 SVG 图标和 HTTPS JSON 选项字段；`[[contributes.dialogs]]` 的 `modeless = true`：不阻塞工作台的对话框，可由后台事件打开；主题文件可以声明插件包内的 `backgroundImage` 和 `glass` 默认值（在背景图片上显示半透明、模糊的毛玻璃表面）。 通过 `views.open-review-diff` 和 `views.reply-diff-review` 支持差异视图行内讨论；`views.open-file-diff-at` 打开差异并滚动到指定行。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | 1.25.0 | `main` 上开发中 | Windows 下 OS 键盘布局与输入法状态变化：在 `events.input` 下订阅 `input-method-changed`（`Event::Other`，JSON `{language, hkl, imeOpen}`），订阅时发送一次当前状态，之后每次变化发送。内联标签：`project.read` 下的 `decorations.set-labels`（`host::set_inline_labels`）在任意位置把短标签盖在文字上、不挤动排版，可用于 EasyMotion 这类跳转标签。`views.open-review-diff-at`（`host::open_review_diff_at`）打开带行内讨论的差异视图并滚动到指定侧的 0 起始行。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 
-每个版本新增内容的完整列表见 [`plugins/README.md`](https://github.com/l0ng-ai/openidea/blob/main/plugins/README.md)。
+每个版本新增内容的完整列表见 [`plugins/README.md`](https://github.com/lijiupeng/openidea-ue/blob/main/plugins/README.md)。
 
 ## 声明所需版本
 
@@ -77,7 +77,7 @@ engines.openidea = "^1.4"
 所以，请针对你想支持的最旧 IDE 版本的 SDK 来构建。`openidea-plugin new` 生成的插件依赖工具所在版本 tag 的 SDK：
 
 ```toml
-openidea-plugin = { git = "https://github.com/l0ng-ai/openidea", tag = "v0.1.40" }
+openidea-plugin = { git = "https://github.com/lijiupeng/openidea-ue", tag = "v0.1.40" }
 ```
 
 改 tag 就能针对更新的 API 构建。从 `main` 构建的组件使用的是未发布的 API，无法在已发布的 IDE 中加载。
@@ -97,7 +97,7 @@ wasmtime 按 semver 链接组件：导入 `openidea:plugin/x@1.0.0` 的组件可
 
 这些规则有自动检查：
 
-- `sdk/rust/openidea-plugin/tests/api_frozen.rs` 把 `wit/` 与最新已发布版本的快照 [`sdk/rust/openidea-plugin/tests/api/released/`](https://github.com/l0ng-ai/openidea/tree/main/sdk/rust/openidea-plugin/tests/api/released)（当前为 1.4.0）比较，所有已发布的 interface、类型、函数和 world 都必须原样存在。
+- `sdk/rust/openidea-plugin/tests/api_frozen.rs` 把 `wit/` 与最新已发布版本的快照 [`sdk/rust/openidea-plugin/tests/api/released/`](https://github.com/lijiupeng/openidea-ue/tree/main/sdk/rust/openidea-plugin/tests/api/released)（当前为 1.4.0）比较，所有已发布的 interface、类型、函数和 world 都必须原样存在。
 - `crates/ide-plugin/tests/api_compat.rs` 检查各处版本一致、SDK 的 WIT 副本一致，以及模拟的下一个次版本宿主仍能链接所有已发布组件，而不同主版本的宿主不能。
 - 如果 `wit/` 的版本没有对应快照，发布流程会拒绝发布。
 

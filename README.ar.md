@@ -6,7 +6,7 @@
 </p>
 
 <p align="center" dir="rtl">
-  بيئة التطوير التي تعرفها، أُعيد بناؤها بلغة Rust.
+  OpenIDEA UE — إصدار OpenIDEA الخاص بمحرك Unreal Engine.
 </p>
 
 <p align="center">
@@ -14,52 +14,59 @@
 </p>
 
 <p align="center" dir="rtl">
-  <a href="https://github.com/l0ng-ai/openidea/releases/latest"><b>التنزيل</b></a>
+  <a href="https://github.com/lijiupeng/openidea-ue/releases/latest"><b>التنزيل</b></a>
   &nbsp;·&nbsp;
-  <a href="https://openidea.sh">الموقع</a>
+  <a href="docs/en/languages/unreal.mdx">توثيق Unreal Engine</a>
   &nbsp;·&nbsp;
-  <a href="https://openidea.sh/en/introduction">التوثيق</a>
+  <a href="#ميزات-ue">ميزات UE</a>
   &nbsp;·&nbsp;
-  <a href="#قياس-الأداء">قياس الأداء</a>
+  <a href="#البناء-من-المصدر">البناء من المصدر</a>
   &nbsp;·&nbsp;
-  <a href="#الإضافات">الإضافات</a>
-  &nbsp;·&nbsp;
-  <a href="#المجتمع">المجتمع</a>
+  <a href="#المشروع-الأصلي">المشروع الأصلي</a>
 </p>
 
-https://github.com/user-attachments/assets/234dd54c-1255-4b3a-b35c-533d78d737c0
-
 <div dir="rtl">
 
-يقدّم OpenIDEA أسلوب العمل في IntelliJ IDEA (اختصارات لوحة المفاتيح، ونوافذ الأدوات،
-وعادة البحث في كل شيء) في تطبيق أصلي (native) نواته مكتوبة بلغة Rust.
+## OpenIDEA UE
 
-محرر، وتحليل للشيفرة (code insight)، ومصحح أخطاء (debugger)، وGit، وطرفية (terminal)،
-وعميل لقواعد البيانات وآخر لـ HTTP، لأكثر من 60 لغة. تتوفر نسخ لأنظمة macOS وWindows وLinux.
+OpenIDEA UE هو fork من مشروع [OpenIDEA](https://github.com/l0ng-ai/openidea) مفتوح المصدر، أُعدَّ ليكون **إصدارًا خاصًا بمحرك Unreal Engine**: يحتفظ بكل ما يقدّمه OpenIDEA (اختصارات لوحة مفاتيح IntelliJ IDEA ونوافذ الأدوات، وأكثر من 60 لغة، ومصحح أخطاء، وGit، وطرفية، وعميل قواعد بيانات وآخر لـ HTTP)، ويضيف إصلاحات وتحسينات خاصة بالعمل على مشاريع Unreal Engine (UEC++):
 
-على macOS يمكنك أيضًا تثبيته باستخدام Homebrew:
+- **مشاريع Unreal نوع مشروع من الدرجة الأولى.** المجلد الذي يحتوي في مستواه الأعلى على ملف `.uproject` يُكتشف كمشروع Unreal Engine. تنتقل نافذة أدوات المشروع إلى لوحة **Unreal** التي تخفي المجلدات التي يولّدها UBT (`Binaries` و`Intermediate` و`Saved` و`DerivedDataCache`) وملفات الحل المولّدة، وتعرض المحرك الذي يحلّه `EngineAssociation`. ولم يعد ملف `.sln` الذي يولّده Unreal يُنشئ إعدادات تشغيل لـ .NET.
+- **تشغيل Unreal وتصحيح أخطائه.** ثلاثة إعدادات تشغيل — **Unreal Editor** و**Unreal Game** (`-game`) و**Unreal Server** (`-server`) — تشغّل `UnrealEditor.exe` المسجّل مع المشروع، وتُصحَّح أخطاؤها عبر `lldb-dap`.
+- **clangd يفهم UEC++.** عند فتح مشروع Unreal يشغّل OpenIDEA في الخلفية وضع `GenerateClangDatabase` في UnrealBuildTool، ويكتب `compile_commands.json` في ذاكرة البناء المؤقتة للمشروع، ويوجّه clangd إليه (`--compile-commands-dir`). وهكذا تستفيد الإكمالات والتنقّل والتشخيصات وإعادة الهيكلة من مسارات تضمين المحرك الفعلية وترويسات UHT المولّدة وماكروهات الهدف. تُحدَّث قاعدة البيانات عند تغيّر الملفات المصدرية أو ترويسات UHT المولّدة، وتفوز دائمًا قاعدة `compile_commands.json` أو `.clangd` التي توفّرها أنت.
+- **clangd وlldb-dap مضمّنان.** يأتي إصدار UE مع clangd وlldb-dap مضمّنين، لذا يعمل تحليل شيفرة C/C++ والتصحيح الأصلي دون تثبيت أي شيء.
 
-</div>
+للتفاصيل راجع [توثيق Unreal Engine](docs/en/languages/unreal.mdx)، وللموقع التوثيقي الكامل (بالإنجليزية والصينية المبسّطة) راجع مجلد [docs/](docs/en/introduction.mdx).
+
+## المشروع الأصلي
+
+يستند OpenIDEA UE إلى [l0ng-ai/openidea](https://github.com/l0ng-ai/openidea)، بيئة التطوير مفتوحة المصدر المستوحاة من IntelliJ IDEA والمرخّصة بموجب Apache 2.0. هذا المستودع fork: نواة IDE ودعم اللغات ومنظومة الإضافات تأتي من المشروع الأصلي، وهذا الـ fork يضيف دعم Unreal Engine والتحسينات الخاصة به.
+
+## البناء من المصدر
+
+OpenIDEA تطبيق Tauri 2: خلفية بـ Rust (`crates/` و`src-tauri/`) وواجهة أمامية بـ React + TypeScript (`src/`). تحتاج إلى سلسلتي الأدوات (Rust ‏1.96 فأحدث، وNode 22.22.2 فأحدث، وpnpm 11، وتبعيات Tauri النظامية).
 
 ```bash
-brew install --cask l0ng-ai/tap/openidea
+git clone https://github.com/lijiupeng/openidea-ue.git
+cd openidea-ue
+pnpm install
+pnpm tauri dev
 ```
 
-<div dir="rtl">
+راجع [بيئة التطوير](docs/en/contribute/setup.mdx) للمتطلبات والفحوصات والمزالق الشائعة.
 
-## الرعاة
+## ميزات موروثة من OpenIDEA
 
-<table>
-  <tr>
-    <td width="180" align="center"><a href="https://openidea.hualong-ai.com/"><img src=".github/assets/hualong.png" alt="HuaLongAI" width="150"></a></td>
-    <td>شكرًا لـ <strong>HuaLongAI</strong> على رعاية هذا المشروع!<br>HuaLongAI خدمة وسيطة (relay) مستقرة وفعّالة لواجهات API الخاصة بنماذج Codex وDeepSeek وClaude، توفّر وصولًا مباشرًا بنسبة 100% إلى المصادر الرسمية، ونماذج غير منقوصة، ومستوى خدمة (SLA) يتجاوز متوسطه 99.2%. وتقدّم فوترة شفافة على مستوى الرمز (token) يمكنك التحقق منها سطرًا بسطر، إضافة إلى عقود للمؤسسات وفواتير. <a href="https://openidea.hualong-ai.com/">سجّل عبر OpenIDEA لتحصل على رصيد مجاني بقيمة دولارين ($2).</a></td>
-  </tr>
-</table>
+- محرر وتحليل شيفرة ومصحح أخطاء وGit وطرفية وعميل قواعد بيانات وعميل HTTP لأكثر من 60 لغة؛ ونسخ لأنظمة macOS وWindows وLinux.
+- أسلوب العمل في IntelliJ IDEA: اختصارات لوحة المفاتيح ونوافذ الأدوات والبحث في كل شيء وإصلاحات `Alt+Enter` السريعة.
+- إضافات WebAssembly معزولة: إجراءات وإكمال وإصلاحات سريعة ونوافذ أدوات ومحررات مخصصة وسمات وأيقونات ملفات ولغات.
+- وكلاء برمجة بالذكاء الاصطناعي في نافذة أدوات، مع أدوات IDE نفسها عبر خادم MCP المضمّن.
+- تطوير عن بُعد عبر SSH أو في حاويات تطوير عبر `openidea-server`.
 
 ## قياس الأداء
 
 فتح مشروع [freqtrade](https://github.com/freqtrade/freqtrade) (بلغة Python، نحو 770 ملفًا)
-مع ذاكرة تخزين مؤقت جاهزة (warm caches)، ووسيط 5 مرات تشغيل:
+مع ذاكرة تخزين مؤقت جاهزة (warm caches)، ووسيط 5 مرات تشغيل (قياس مشروع OpenIDEA الأصلي):
 
 |                              | OpenIDEA              | IntelliJ IDEA 2026.2.3 |
 | ---------------------------- | --------------------- | ---------------------- |
@@ -70,39 +77,20 @@ brew install --cask l0ng-ai/tap/openidea
 | استهلاك المعالج في وضع الخمول | **4 %** من نواة واحدة | 7 % من نواة واحدة      |
 | الإغلاق                        | **0.3 s**             | 5.9 s                  |
 
-بناء إصدار (release build) من OpenIDEA من الفرع `main`، وIDEA بالإعدادات والإضافات الافتراضية، على
+بناء إصدار (release build) من OpenIDEA من الفرع `main` للمشروع الأصلي، وIDEA بالإعدادات والإضافات الافتراضية، على
 Windows 11، بمعالج AMD من 32 نواة، وذاكرة RAM بسعة 62 GB.
 يحلّل IDEA شيفرة Python بعمق أكبر، لذا لا تعني "الجاهزية" القدر نفسه من العمل لدى
 الطرفين. يُقاس كلاهما من الخارج بالطريقة نفسها: راجع
 [`perf/compare`](perf/compare) لتشغيل القياس على جهازك ومشاريعك.
 
-## الإضافات
+## المساهمة
 
-توفّر الإضافات (plugins) إجراءات، وإكمالًا تلقائيًا، وإصلاحات سريعة، ونوافذ أدوات، ومحررات مخصصة،
-وسمات، وأيقونات للملفات، ولغات. وتعمل بوصفها مكوّنات WebAssembly معزولة (sandboxed)؛
-أما السمات وسمات الأيقونات واللغات فلا تحتاج إلى أي شيفرة إطلاقًا.
-
-ثبّتها من Settings › Plugins، أو ابدأ إضافتك الخاصة بالأمر
-`openidea-plugin new`، وراجع [كتابة إضافات OpenIDEA](https://openidea.sh/en/plugins).
-واجهة برمجة الإضافات (plugin API) ما زالت في مرحلة المعاينة.
-
-## المجتمع
-
-- [Discord](https://discord.gg/AsZqMgxZm): للأسئلة والملاحظات وأخبار الإصدارات.
-- مجموعة QQ (المعرّف `959996167`)، امسح الرمز للانضمام:
-
-  <img src=".github/assets/qq-group-qr.png" alt="رمز QR لمجموعة OpenIDEA على QQ" width="200">
-
-- مجموعة WeChat: امسح الرمز للانضمام:
-
-  <img src=".github/assets/wechat-group-8.png" alt="رمز QR لمجموعة WeChat" width="200">
-
-- المساهمة: راجع [CONTRIBUTING.md](CONTRIBUTING.md) و[توثيق المساهمين](https://openidea.sh/en/contribute/setup).
+راجع [CONTRIBUTING.md](CONTRIBUTING.md) و[AGENTS.md](AGENTS.md) لقواعد المشروع وأعراف الكود والفحوصات. تُرسل المشكلات وطلبات السحب الخاصة بهذا الـ fork إلى [lijiupeng/openidea-ue](https://github.com/lijiupeng/openidea-ue/issues).
 
 ## الترخيص
 
 [Apache 2.0](LICENSE). الأصول المضمّنة من أطراف ثالثة مذكورة في [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md).
 
-<sub>لا يرتبط المشروع بشركة JetBrains. IntelliJ IDEA علامة تجارية لشركة JetBrains s.r.o.</sub>
+<sub>لا يرتبط المشروع بشركة JetBrains. IntelliJ IDEA علامة تجارية لشركة JetBrains s.r.o. OpenIDEA UE هو fork من l0ng-ai/openidea ولا يرتبط بالمشروع الأصلي OpenIDEA.</sub>
 
 </div>

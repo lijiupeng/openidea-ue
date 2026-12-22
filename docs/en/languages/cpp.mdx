@@ -5,6 +5,8 @@ description: "Code intelligence with clangd, CMake and Makefile run configuratio
 
 OpenIDEA supports C, C++, Objective-C and Objective-C++ through [clangd](https://clangd.llvm.org). Highlighting, folding and the outline work without any setup. Completion, navigation, diagnostics and refactorings come from clangd, and how good they are depends on clangd knowing your compile flags. For the other languages, see the [support matrix](/en/languages/index).
 
+For Unreal Engine projects (`.uproject`), see [Unreal Engine](/en/languages/unreal): OpenIDEA UE generates a clangd compilation database with UnrealBuildTool and points clangd at it, so UEC++ files resolve engine headers and UHT generated code.
+
 | Language      | Extensions                                                                                            | Language server | Debugger (default) |
 | ------------- | ----------------------------------------------------------------------------------------------------- | --------------- | ------------------ |
 | C             | `.c`, `.h`                                                                                            | clangd          | lldb-dap           |
@@ -73,12 +75,12 @@ Code that an `#if`, `#ifdef` or `#else` branch leaves out for the current compil
 
 When clangd is missing, opening a C or C++ file shows a "clangd is not installed" notification with **Install**. You can also install it from **Settings › Languages & Frameworks › Language Servers**.
 
-| Tool     | How it is installed                                                             | Notes                                                                                                                          |
-| -------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| clangd   | Downloaded from the `clangd/clangd` GitHub releases into the IDE's tools folder | Prebuilt for macOS, Linux x64 and Windows x64. On other platforms, install clangd yourself (for example `apt install clangd`). |
-| CodeLLDB | Downloaded from the `vadimcn/codelldb` GitHub releases                          | Optional, see [Debugging](#debugging).                                                                                         |
-| lldb-dap | Not installed by the IDE                                                        | Comes with LLVM (`brew install llvm`). On macOS the IDE also finds Xcode's copy through `xcrun -f lldb-dap`.                   |
-| GDB      | Not installed by the IDE                                                        | Needs GDB 14 or newer.                                                                                                         |
+| Tool     | How it is installed                                                             | Notes                                                                                                                                                                          |
+| -------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| clangd   | Downloaded from the `clangd/clangd` GitHub releases into the IDE's tools folder | Prebuilt for macOS, Linux x64 and Windows x64. On other platforms, install clangd yourself (for example `apt install clangd`). Built in for Unreal Engine work in OpenIDEA UE. |
+| CodeLLDB | Downloaded from the `vadimcn/codelldb` GitHub releases                          | Optional, see [Debugging](#debugging).                                                                                                                                         |
+| lldb-dap | Not installed by the IDE (built in for Unreal Engine work in OpenIDEA UE)       | Comes with LLVM (`brew install llvm`). On macOS the IDE also finds Xcode's copy through `xcrun -f lldb-dap`.                                                                   |
+| GDB      | Not installed by the IDE                                                        | Needs GDB 14 or newer.                                                                                                                                                         |
 
 A clangd or debugger already on your `PATH` is used as is. To use a specific binary, select it on the tool's page in **Settings › Languages & Frameworks › Language Servers**.
 
@@ -184,4 +186,4 @@ There are no upload or serial monitor actions for Arduino.
 - C and C++ code intelligence is only as good as clangd's compile flags. Without a `compile_commands.json` or `compile_flags.txt`, expect false errors.
 - The IDE does not generate a compilation database for Make, Meson or other build systems.
 - Catch2 v2 (`catch.hpp`) and Boost.Test executables run as plain applications: their tests are not listed in a test tree.
-- lldb-dap and GDB are not installed by the IDE.
+- lldb-dap and GDB are not installed by the IDE (except in OpenIDEA UE, where clangd and lldb-dap are built in).

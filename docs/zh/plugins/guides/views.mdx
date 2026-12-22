@@ -367,14 +367,14 @@ frames = ["https://play.example.com"]   # 最多 16 个来源
 | `open-diff`                                                   | API 1.7：在差异查看器中对比两段文本（`left`、`right`，可选标签、`title`，以及用于高亮的 `fileName`）。 |
 | `open-diff` 某一侧为 `null`                                   | API 1.10：该侧文件不存在（新增或删除），差异查看器只显示另一侧。                                       |
 
-消息字段和限制见 [插件指南](https://github.com/l0ng-ai/openidea/blob/main/plugins/README.md#web-frame-ptys-api-13)；
+消息字段和限制见 [插件指南](https://github.com/lijiupeng/openidea-ue/blob/main/plugins/README.md#web-frame-ptys-api-13)；
 `crates/ide-plugin/tests/fixtures/` 下已构建的 `web-pty`、`web-log`、`web-content` 测试插件演示了这些协议。
 
 ## 进度条皮肤
 
 从 API 1.23 起，`[[contributes.progressBar]]` 允许用插件包内的网页绘制状态栏后台任务的进度指示器。省略 `surfaces` 或填写 `surfaces = ["status-bar"]`，IDE 会使用第一个符合条件的皮肤。任务列表、项目打开、启动和设置仍使用原生指示器。
 
-IDE 决定每个指示器何时出现和消失，并处理点击和取消操作。每个皮肤页面通过 `openidea.progress.get()` 读取自身指示器的状态，通过 `onChange(fn)` 订阅变化，每个动画帧最多收到一次更新。绘制完成后调用 `ready()`；在此之前或皮肤无法加载时，IDE 显示原生指示器。调用 `ready(false)` 可以恢复原生指示器。此功能无需声明权限，但受限模式下不会加载皮肤。完整的清单字段和桥接协议见 [进度条皮肤](https://github.com/l0ng-ai/openidea/blob/main/plugins/README.md#progress-bar-skins)。
+IDE 决定每个指示器何时出现和消失，并处理点击和取消操作。每个皮肤页面通过 `openidea.progress.get()` 读取自身指示器的状态，通过 `onChange(fn)` 订阅变化，每个动画帧最多收到一次更新。绘制完成后调用 `ready()`；在此之前或皮肤无法加载时，IDE 显示原生指示器。调用 `ready(false)` 可以恢复原生指示器。此功能无需声明权限，但受限模式下不会加载皮肤。完整的清单字段和桥接协议见 [进度条皮肤](https://github.com/lijiupeng/openidea-ue/blob/main/plugins/README.md#progress-bar-skins)。
 
 ## 服务视图与详情面板
 

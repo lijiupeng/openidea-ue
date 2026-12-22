@@ -1,4 +1,6 @@
-# Contributing to OpenIDEA
+# Contributing to OpenIDEA UE
+
+OpenIDEA UE is a fork of the open-source [OpenIDEA](https://github.com/l0ng-ai/openidea) project, turned into an Unreal Engine edition. Issues and pull requests for this fork go to [lijiupeng/openidea-ue](https://github.com/lijiupeng/openidea-ue); upstream project issues stay in [l0ng-ai/openidea](https://github.com/l0ng-ai/openidea/issues).
 
 These rules apply to everyone, and to any coding agent working on their behalf.
 Project layout, coding rules, commands, checks and the evidence a PR needs are in [AGENTS.md](AGENTS.md).

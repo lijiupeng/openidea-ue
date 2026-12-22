@@ -30,7 +30,7 @@ OpenIDEA 插件可以为 IDE 增加命令、编辑器功能、工具窗口、主
 
 插件一启用，声明的贡献就生效，不需要先加载代码：命令出现在 **查找操作** 里、主题可以应用、设置页已经存在。代码只在第一次需要时才加载（执行了它的命令、打开了它声明的语言的文件等），空闲 5 分钟后再卸载。
 
-代码插件是面向 [`wit/`](https://github.com/l0ng-ai/openidea/tree/main/wit) 中 `plugin` world 的 WebAssembly 组件。官方支持用 Rust SDK（[`sdk/rust/openidea-plugin`](https://github.com/l0ng-ai/openidea/tree/main/sdk/rust/openidea-plugin)）编写；任何有组件模型工具链的语言（`componentize-py`、`jco componentize`、TinyGo）也都可以面向同一个 world。
+代码插件是面向 [`wit/`](https://github.com/lijiupeng/openidea-ue/tree/main/wit) 中 `plugin` world 的 WebAssembly 组件。官方支持用 Rust SDK（[`sdk/rust/openidea-plugin`](https://github.com/lijiupeng/openidea-ue/tree/main/sdk/rust/openidea-plugin)）编写；任何有组件模型工具链的语言（`componentize-py`、`jco componentize`、TinyGo）也都可以面向同一个 world。
 
 ## API 版本
 
@@ -66,4 +66,4 @@ OpenIDEA 插件可以为 IDE 增加命令、编辑器功能、工具窗口、主
   </Card>
 </CardGroup>
 
-最完整、最权威的指南是仓库里的 [`plugins/README.md`](https://github.com/l0ng-ai/openidea/blob/main/plugins/README.md)。
+最完整、最权威的指南是仓库里的 [`plugins/README.md`](https://github.com/lijiupeng/openidea-ue/blob/main/plugins/README.md)。

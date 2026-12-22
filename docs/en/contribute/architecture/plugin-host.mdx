@@ -3,7 +3,7 @@ title: "Plugin host"
 description: "Internals of the plugin system: the extension kernel, the wasmtime component runtime with one actor per plugin, the sandbox and limits, and how plugin contributions reach the UI."
 ---
 
-This page is about the host side, for contributors changing it. Plugin authors should start with the [plugin docs](/en/plugins/index); the authoritative reference for the API is [`plugins/README.md`](https://github.com/l0ng-ai/openidea/blob/main/plugins/README.md).
+This page is about the host side, for contributors changing it. Plugin authors should start with the [plugin docs](/en/plugins/index); the authoritative reference for the API is [`plugins/README.md`](https://github.com/lijiupeng/openidea-ue/blob/main/plugins/README.md).
 
 ## Three crates
 
@@ -19,7 +19,7 @@ The plugin host runs **where the project is**: in the desktop app for local proj
 
 ## The interface
 
-The [WIT definition](https://github.com/l0ng-ai/openidea/blob/main/wit/plugin.wit) declares the current version of the `openidea:plugin` package and its component worlds. The base world is `plugin`. Other worlds add exports for specific features, such as `plugin-syntax` for syntax highlighting and `plugin-search` for search providers. The guest SDK `sdk/rust/openidea-plugin` wraps it in a typed Rust API and carries a copy of `wit/`; `crates/ide-plugin/tests/api_compat.rs` checks the copies are identical.
+The [WIT definition](https://github.com/lijiupeng/openidea-ue/blob/main/wit/plugin.wit) declares the current version of the `openidea:plugin` package and its component worlds. The base world is `plugin`. Other worlds add exports for specific features, such as `plugin-syntax` for syntax highlighting and `plugin-search` for search providers. The guest SDK `sdk/rust/openidea-plugin` wraps it in a typed Rust API and carries a copy of `wit/`; `crates/ide-plugin/tests/api_compat.rs` checks the copies are identical.
 
 Released API versions are frozen. wasmtime resolves interface names by semver, but function types must match exactly, so a released 1.x only grows: new interfaces and new optional exports, never changed records or variants. See _Evolving the plugin API_ in `plugins/README.md` before touching `wit/`.
 

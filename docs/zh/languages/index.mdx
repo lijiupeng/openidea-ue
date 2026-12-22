@@ -195,7 +195,7 @@ IDE 安装工具从不需要 `sudo`。工具装在本地数据目录下 IDE 自�
 
 说明：
 
-- **C、C++、Objective-C、Swift**：`lldb-dap` 随 LLVM 或 Xcode 提供。C 和 C++ 也可以用 **CodeLLDB** 或 GDB 14 及以上版本调试，见 [C 与 C++](/zh/languages/cpp)。Swift 和 Xcode 项目见 [Swift](/zh/languages/swift)。
+- **C、C++、Objective-C、Swift**：`lldb-dap` 随 LLVM 或 Xcode 提供。C 和 C++ 也可以用 **CodeLLDB** 或 GDB 14 及以上版本调试，见 [C 与 C++](/zh/languages/cpp)。Swift 和 Xcode 项目见 [Swift](/zh/languages/swift)。OpenIDEA UE 为 Unreal Engine 工作内置了 clangd 和 lldb-dap，见 [Unreal Engine](/zh/languages/unreal)。
 - **Ruby**：`rdbg` 来自 `debug` gem。
 - **GDScript**：语言服务器和调试器就是 Godot 编辑器本身，见 [Godot](/zh/languages/godot)。
 - **Arduino**：需要 Arduino IDE 2（包含 Arduino Language Server、Arduino CLI 和 clangd）。
@@ -221,6 +221,7 @@ IDE 安装工具从不需要 `sudo`。工具装在本地数据目录下 IDE 自�
 | C#                      | `.sln`、`.slnx`、`.csproj`                                                | .NET Project、`dotnet test`                                                |
 | Scala                   | `build.sbt`                                                               | `sbt run`、`sbt test`；各项目的任务在 **sbt** 工具窗口中                   |
 | GDScript                | `project.godot`                                                           | Godot                                                                      |
+| Unreal Engine           | `*.uproject`                                                              | Unreal Editor、Unreal Game、Unreal Server                                  |
 | 任意                    | `justfile`、`Makefile`                                                    | just 配方、Make 目标                                                       |
 
 TypeScript、Python、Rust、Go、Java、Kotlin 和 PHP 的运行、测试（含测试树和 **重新运行失败的测试**）与调试，都在示例项目上做了端到端测试；C 和 C++ 也测试了调试。这几种语言（TypeScript、Python、Rust、Go、Java、Kotlin、PHP）的代码智能都用真实的语言服务器做了测试。

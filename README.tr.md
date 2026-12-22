@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  Bildiğin IDE, Rust ile yeniden yazıldı.
+  OpenIDEA UE — OpenIDEA'nın Unreal Engine sürümü.
 </p>
 
 <p align="center">
@@ -14,37 +14,57 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/l0ng-ai/openidea/releases/latest"><b>İndir</b></a>
+  <a href="https://github.com/lijiupeng/openidea-ue/releases/latest"><b>İndir</b></a>
   &nbsp;·&nbsp;
-  <a href="https://openidea.sh">Web sitesi</a>
+  <a href="docs/en/languages/unreal.mdx">Unreal Engine belgeleri</a>
   &nbsp;·&nbsp;
-  <a href="https://openidea.sh/en/introduction">Belgeler</a>
+  <a href="#ue-ozellikleri">UE özellikleri</a>
   &nbsp;·&nbsp;
-  <a href="#performans-karşılaştırması">Performans</a>
+  <a href="#kaynaktan-derleme">Kaynaktan derleme</a>
   &nbsp;·&nbsp;
-  <a href="#eklentiler">Eklentiler</a>
-  &nbsp;·&nbsp;
-  <a href="#topluluk">Topluluk</a>
+  <a href="#ust-proje">Üst proje</a>
 </p>
 
-https://github.com/user-attachments/assets/234dd54c-1255-4b3a-b35c-533d78d737c0
+## OpenIDEA UE
 
-OpenIDEA, IntelliJ IDEA'nın çalışma biçimini (kısayol tuşlarını, araç pencerelerini,
-her şeyi arama alışkanlığını) çekirdeği Rust ile yazılmış yerel bir uygulamaya taşır.
+OpenIDEA UE, açık kaynaklı [OpenIDEA](https://github.com/l0ng-ai/openidea) projesinin bir fork'u olup **Unreal Engine sürümü** olarak düzenlenmiştir: OpenIDEA'nın tüm yeteneklerini (IntelliJ IDEA kısayolları ve araç pencereleri, 60'tan fazla dil, hata ayıklayıcı, Git, terminal, veritabanı ve HTTP istemcileri) korur ve Unreal Engine projeleri (UEC++) için özel düzeltmeler ve iyileştirmeler ekler:
 
-Editör, kod analizi, hata ayıklayıcı (debugger), Git, terminal, veritabanı ve HTTP istemcileri;
-60'tan fazla dil için. macOS, Windows ve Linux sürümleri var.
+- **Unreal projeleri birinci sınıf proje türü.** Üst düzeyinde `.uproject` bulunan bir klasör Unreal Engine projesi olarak algılanır. Proje aracı penceresi, UBT'nin ürettiği klasörleri (`Binaries`, `Intermediate`, `Saved`, `DerivedDataCache`) ve üretilen çözüm dosyalarını gizleyen **Unreal** paneline geçer ve projenin `EngineAssociation` değerinin çözümlediği motoru gösterir. Unreal'ın ürettiği `.sln` artık .NET çalıştırma yapılandırmalarını tetiklemez.
+- **Unreal'ı çalıştırın ve hata ayıklayın.** Üç çalıştırma yapılandırması — **Unreal Editor**, **Unreal Game** (`-game`) ve **Unreal Server** (`-server`) — kayıtlı `UnrealEditor.exe`'yi projeyle başlatır ve `lldb-dap` ile hata ayıklanır.
+- **clangd UEC++'yı bilir.** Bir Unreal projesi açıldığında OpenIDEA, UnrealBuildTool'un `GenerateClangDatabase` modunu arka planda çalıştırır, `compile_commands.json` dosyasını projenin derleme önbelleğine yazar ve clangd'yi ona yönlendirir (`--compile-commands-dir`). Tamamlama, gezinme, tanılamalar ve yeniden düzenlemeler böylece projenin gerçek motor başlık yollarını, UHT'nin ürettiği başlıkları ve hedef makrolarını kullanır. Kaynak dosyalar veya UHT üretimi başlıklar değiştiğinde veritabanı yenilenir; kendi `compile_commands.json` veya `.clangd` veritabanınız her zaman önceliklidir.
+- **clangd ve lldb-dap yerleşik.** UE sürümü clangd ve lldb-dap ile birlikte gelir; C/C++ kod analizi ve yerel hata ayıklama ek bir kurulum gerektirmeden çalışır.
 
-macOS'ta Homebrew ile de kurabilirsiniz:
+Ayrıntılar için [Unreal Engine belgelerine](docs/en/languages/unreal.mdx), tam belge sitesi (İngilizce ve Basitleştirilmiş Çince) için [docs/](docs/en/introduction.mdx) klasörüne bakın.
+
+## Üst proje
+
+OpenIDEA UE, IntelliJ IDEA'dan esinlenen ve Apache 2.0 lisansıyla dağıtılan açık kaynaklı [l0ng-ai/openidea](https://github.com/l0ng-ai/openidea) projesine dayanır. Bu depo bir fork'tur: IDE çekirdeği, dil desteği ve eklenti ekosistemi üst projeden gelir; bu fork Unreal Engine desteği ve iyileştirmelerini ekler.
+
+## Kaynaktan derleme
+
+OpenIDEA bir Tauri 2 uygulamasıdır: Rust arka ucu (`crates/`, `src-tauri/`) ve React + TypeScript ön yüzü (`src/`). İki araç zinciri de gerekir (Rust ≥ 1.96, Node 22.22.2+, pnpm 11, Tauri sistem bağımlılıkları).
 
 ```bash
-brew install --cask l0ng-ai/tap/openidea
+git clone https://github.com/lijiupeng/openidea-ue.git
+cd openidea-ue
+pnpm install
+pnpm tauri dev
 ```
+
+Ön koşullar, kontroller ve sık karşılaşılan tuzaklar için [Geliştirme ortamı](docs/en/contribute/setup.mdx) sayfasına bakın.
+
+## OpenIDEA'dan devralınan özellikler
+
+- 60'tan fazla dil için editör, kod analizi, hata ayıklayıcı, Git, terminal, veritabanı ve HTTP istemcileri; macOS, Windows ve Linux sürümleri.
+- IntelliJ IDEA çalışma biçimi: kısayollar, araç pencereleri, her şeyi arama, `Alt+Enter` hızlı düzeltmeleri.
+- Korumalı (sandbox) WebAssembly eklentileri: eylemler, tamamlama, hızlı düzeltmeler, araç pencereleri, özel editörler, temalar, dosya simgeleri ve diller.
+- Araç penceresinde AI kodlama ajanları ve yerleşik MCP sunucusu üzerinden IDE'nin kendi araçları.
+- SSH veya geliştirme kapsayıcıları üzerinden uzaktan geliştirme; arka uç `openidea-server`.
 
 ## Performans karşılaştırması
 
 [freqtrade](https://github.com/freqtrade/freqtrade) projesini (Python, ~770 dosya)
-önbellekler hazırken açma, 5 çalıştırmanın ortancası:
+önbellekler hazırken açma, 5 çalıştırmanın ortancası (üst OpenIDEA ölçümü):
 
 |                              | OpenIDEA                | IntelliJ IDEA 2026.2.3 |
 | ---------------------------- | ----------------------- | ---------------------- |
@@ -55,37 +75,18 @@ brew install --cask l0ng-ai/tap/openidea
 | Boştayken CPU                | Bir çekirdeğin **%4**'ü | Bir çekirdeğin %7'si   |
 | Kapanma                      | **0,3 sn**              | 5,9 sn                 |
 
-`main` dalından derlenmiş bir OpenIDEA sürümü ve varsayılan ayar ve eklentilerle IDEA;
+Üst projenin `main` dalından derlenmiş bir OpenIDEA sürümü ve varsayılan ayar ve eklentilerle IDEA;
 Windows 11, 32 çekirdekli AMD, 62 GB RAM.
 IDEA, Python'u daha derinlemesine analiz eder; yani "hazır" iki tarafta aynı işi ifade etmez.
 İkisi de dışarıdan, aynı yöntemle ölçüldü: kendi makinende ve projelerinde denemek için
 [`perf/compare`](perf/compare) klasörüne bak.
 
-## Eklentiler
+## Katkı
 
-Eklentiler; eylemler, kod tamamlama, hızlı düzeltmeler, araç pencereleri, özel editörler,
-temalar, dosya simgeleri ve diller ekler. Korumalı (sandbox) WebAssembly bileşenleri olarak çalışırlar;
-temalar, simge temaları ve diller için hiç kod yazmak gerekmez.
-
-Eklentileri Ayarlar › Eklentiler (Settings › Plugins) bölümünden kur ya da
-`openidea-plugin new` ile kendininkini başlat. Ayrıntılar için [OpenIDEA eklentisi yazmak](https://openidea.sh/en/plugins) sayfasına
-bak. Eklenti API'si hâlâ önizleme aşamasında.
-
-## Topluluk
-
-- [Discord](https://discord.gg/AsZqMgxZm): sorular, geri bildirim ve sürüm haberleri.
-- QQ grubu (grup numarası `959996167`), katılmak için kodu okut:
-
-  <img src=".github/assets/qq-group-qr.png" alt="OpenIDEA QQ grubu QR kodu" width="200">
-
-- WeChat grubu, katılmak için kodu okut:
-
-  <img src=".github/assets/wechat-group-8.png" alt="WeChat grubu QR kodu" width="200">
-
-- Katkıda bulunmak için: [CONTRIBUTING.md](CONTRIBUTING.md) ve [katkıcı belgeleri](https://openidea.sh/en/contribute/setup).
+Proje kuralları, kodlama gelenekleri ve kontroller için [CONTRIBUTING.md](CONTRIBUTING.md) ve [AGENTS.md](AGENTS.md) dosyalarına bakın. Bu fork'a ait sorunlar ve pull request'ler [lijiupeng/openidea-ue](https://github.com/lijiupeng/openidea-ue/issues) adresine gönderilir.
 
 ## Lisans
 
-[Apache 2.0](LICENSE). Pakete dahil üçüncü taraf varlıklar [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md) dosyasında listelenir.
+[Apache 2.0](LICENSE). Dahil edilen üçüncü taraf varlıkları [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md) dosyasında listelenmiştir.
 
-<sub>JetBrains ile bağlantılı değildir. IntelliJ IDEA, JetBrains s.r.o.'nun ticari markasıdır.</sub>
+<sub>JetBrains ile bağlantılı değildir. IntelliJ IDEA, JetBrains s.r.o. şirketinin ticari markasıdır. OpenIDEA UE, l0ng-ai/openidea'nın bir fork'udur ve üst OpenIDEA projesiyle bağlantılı değildir.</sub>

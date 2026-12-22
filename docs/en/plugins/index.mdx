@@ -30,7 +30,7 @@ OpenIDEA plugins extend the IDE with commands, editor features, tool windows, th
 
 Declared contributions work as soon as the plugin is enabled, before any code loads: commands appear in Find Action, themes can be applied, settings pages exist. Code is loaded only when it is first needed (a command runs, a file of a declared language opens, and so on) and is unloaded again after 5 minutes without use.
 
-Code plugins are WebAssembly components targeting the `plugin` world in [`wit/`](https://github.com/l0ng-ai/openidea/tree/main/wit). The Rust SDK ([`sdk/rust/openidea-plugin`](https://github.com/l0ng-ai/openidea/tree/main/sdk/rust/openidea-plugin)) is the supported way to write them; any language with component-model tooling (`componentize-py`, `jco componentize`, TinyGo) can target the same world.
+Code plugins are WebAssembly components targeting the `plugin` world in [`wit/`](https://github.com/lijiupeng/openidea-ue/tree/main/wit). The Rust SDK ([`sdk/rust/openidea-plugin`](https://github.com/lijiupeng/openidea-ue/tree/main/sdk/rust/openidea-plugin)) is the supported way to write them; any language with component-model tooling (`componentize-py`, `jco componentize`, TinyGo) can target the same world.
 
 ## API version
 
@@ -66,4 +66,4 @@ Declare the API your plugin needs with `engines.openidea` in the manifest, for e
   </Card>
 </CardGroup>
 
-The full, authoritative guide is [`plugins/README.md`](https://github.com/l0ng-ai/openidea/blob/main/plugins/README.md) in the repository.
+The full, authoritative guide is [`plugins/README.md`](https://github.com/lijiupeng/openidea-ue/blob/main/plugins/README.md) in the repository.

@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  The IDE you know, rebuilt in Rust.
+  OpenIDEA UE — the Unreal Engine edition of OpenIDEA.
 </p>
 
 <p align="center">
@@ -14,46 +14,57 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/l0ng-ai/openidea/releases/latest"><b>Download</b></a>
+  <a href="https://github.com/lijiupeng/openidea-ue/releases/latest"><b>Download</b></a>
   &nbsp;·&nbsp;
-  <a href="https://openidea.sh">Website</a>
+  <a href="docs/en/languages/unreal.mdx">Unreal Engine docs</a>
   &nbsp;·&nbsp;
-  <a href="https://openidea.sh/en/introduction">Docs</a>
+  <a href="#openidea-ue">UE features</a>
   &nbsp;·&nbsp;
-  <a href="#benchmark">Benchmark</a>
+  <a href="#build-from-source">Build from source</a>
   &nbsp;·&nbsp;
-  <a href="#plugins">Plugins</a>
-  &nbsp;·&nbsp;
-  <a href="#community">Community</a>
+  <a href="#upstream">Upstream</a>
 </p>
 
-https://github.com/user-attachments/assets/234dd54c-1255-4b3a-b35c-533d78d737c0
+## OpenIDEA UE
 
-OpenIDEA brings the IntelliJ IDEA way of working — its keymap, its tool windows,
-its search-everything habits — to a native app with a Rust core.
+OpenIDEA UE is a fork of the open-source [OpenIDEA](https://github.com/l0ng-ai/openidea) project, turned into an **Unreal Engine edition**: it keeps everything OpenIDEA does (the IntelliJ IDEA keymap and tool windows, 60+ languages, debugger, Git, terminal, database and HTTP clients) and adds UE-specific fixes and optimizations for working on Unreal Engine projects (UEC++):
 
-Editor, code insight, debugger, Git, terminal, database and HTTP clients,
-for 60+ languages. Builds for macOS, Windows and Linux.
+- **Unreal projects as a first-class project type.** A folder with a `.uproject` is detected as an Unreal Engine project. The Project tool window switches to an **Unreal** pane that hides UBT's generated folders (`Binaries`, `Intermediate`, `Saved`, `DerivedDataCache`) and generated solution files, and shows the engine the project's `EngineAssociation` resolves to. Unreal's `.sln` no longer triggers .NET run configurations.
+- **Run and debug Unreal.** Three run configurations — **Unreal Editor**, **Unreal Game** (`-game`) and **Unreal Server** (`-server`) — start the registered `UnrealEditor.exe` with the project, debugged through `lldb-dap`.
+- **clangd knows UEC++.** On opening an Unreal project, OpenIDEA runs UnrealBuildTool's `GenerateClangDatabase` mode in the background, writes `compile_commands.json` into the project's build cache, and points clangd at it (`--compile-commands-dir`). Completion, navigation, diagnostics and refactorings then use the project's real engine includes, UHT generated headers and target macros. The database is refreshed when sources or UHT-generated headers change, and your own `compile_commands.json` or `.clangd` database always wins.
+- **clangd and lldb-dap built in.** The UE edition ships with clangd and lldb-dap built in, so C/C++ code intelligence and native debugging work without installing anything.
 
-On macOS you can also install it with Homebrew:
+See the [Unreal Engine documentation](docs/en/languages/unreal.mdx) for details, and [docs/](docs/en/introduction.mdx) for the full documentation site (English and Simplified Chinese).
+
+## Upstream
+
+OpenIDEA UE is based on [l0ng-ai/openidea](https://github.com/l0ng-ai/openidea), the open-source IDE inspired by IntelliJ IDEA, licensed under Apache 2.0. This repository is a fork: the upstream project provides the IDE core, the language support and the plugin ecosystem; this fork adds Unreal Engine support and optimizations.
+
+## Build from source
+
+OpenIDEA is a Tauri 2 app: a Rust backend (`crates/`, `src-tauri/`) and a React + TypeScript frontend (`src/`). You need both toolchains (Rust ≥ 1.96, Node 22.22.2+, pnpm 11, Tauri system dependencies).
 
 ```bash
-brew install --cask l0ng-ai/tap/openidea
+git clone https://github.com/lijiupeng/openidea-ue.git
+cd openidea-ue
+pnpm install
+pnpm tauri dev
 ```
 
-## Sponsors
+See [Development setup](docs/en/contribute/setup.mdx) for prerequisites, checks and common pitfalls.
 
-<table>
-  <tr>
-    <td width="180" align="center"><a href="https://openidea.hualong-ai.com/"><img src=".github/assets/hualong.png" alt="HuaLongAI" width="150"></a></td>
-    <td>Thanks to <strong>HuaLongAI</strong> for sponsoring this project!<br>HuaLongAI is a stable, efficient API relay service for Codex, DeepSeek and Claude models, with 100% direct access to official sources, undiluted models and an average SLA above 99.2%. It offers transparent, token-level billing you can verify line by line, plus enterprise contracts and invoices. <a href="https://openidea.hualong-ai.com/">Sign up through OpenIDEA to get $2 in free credit.</a></td>
-  </tr>
-</table>
+## Features inherited from OpenIDEA
+
+- Editor, code insight, debugger, Git, terminal, database and HTTP clients for 60+ languages; builds for macOS, Windows and Linux.
+- The IntelliJ IDEA way of working: keymap, tool windows, Search Everywhere, `Alt+Enter` quick fixes.
+- Sandboxed WebAssembly plugins: actions, completion, quick fixes, tool windows, custom editors, themes, file icons and languages.
+- AI coding agents in a tool window, with the IDE's own tools exposed through the built-in MCP server.
+- Remote development over SSH or in dev containers through `openidea-server`.
 
 ## Benchmark
 
 Opening [freqtrade](https://github.com/freqtrade/freqtrade) (Python, ~770 files)
-with warm caches, median of 5 runs:
+with warm caches, median of 5 runs (upstream OpenIDEA measurement):
 
 |                             | OpenIDEA          | IntelliJ IDEA 2026.2.3 |
 | --------------------------- | ----------------- | ---------------------- |
@@ -64,37 +75,17 @@ with warm caches, median of 5 runs:
 | Idle CPU                    | **4 %** of a core | 7 % of a core          |
 | Quit                        | **0.3 s**         | 5.9 s                  |
 
-A release build of OpenIDEA from `main` and IDEA with default settings and plugins, on
-Windows 11, 32-core AMD, 62 GB RAM.
-IDEA analyses Python more deeply, so "ready" doesn't mean the same work on
+A release build of OpenIDEA from upstream `main` and IDEA with default settings and plugins, on
+Windows 11, 32-core AMD, 62 GB RAM. IDEA analyses Python more deeply, so "ready" doesn't mean the same work on
 both sides. Both are measured from the outside, the same way: see
 [`perf/compare`](perf/compare) to run it on your machine and projects.
 
-## Plugins
+## Contributing
 
-Plugins add actions, completion, quick fixes, tool windows, custom editors,
-themes, file icons and languages. They run as sandboxed WebAssembly components;
-themes, icon themes and languages need no code at all.
-
-Install them from Settings › Plugins, or start your own with
-`openidea-plugin new` — see [Writing OpenIDEA plugins](https://openidea.sh/en/plugins).
-The plugin API is still a preview.
-
-## Community
-
-- [Discord](https://discord.gg/AsZqMgxZm) — questions, feedback and release news.
-- QQ group (ID `959996167`) — scan to join:
-
-  <img src=".github/assets/qq-group-qr.png" alt="OpenIDEA QQ group QR code" width="200">
-
-- WeChat group — scan to join:
-
-  <img src=".github/assets/wechat-group-8.png" alt="WeChat group QR code" width="200">
-
-- Contributing: see [CONTRIBUTING.md](CONTRIBUTING.md) and the [contributor docs](https://openidea.sh/en/contribute/setup).
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md) for the project rules, coding conventions and checks. Issues and pull requests for this fork go to [lijiupeng/openidea-ue](https://github.com/lijiupeng/openidea-ue/issues).
 
 ## License
 
 [Apache 2.0](LICENSE). Bundled third-party assets are listed in [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md).
 
-<sub>Not affiliated with JetBrains. IntelliJ IDEA is a trademark of JetBrains s.r.o.</sub>
+<sub>Not affiliated with JetBrains. IntelliJ IDEA is a trademark of JetBrains s.r.o. OpenIDEA UE is a fork of l0ng-ai/openidea and is not affiliated with or endorsed by the upstream OpenIDEA project.</sub>

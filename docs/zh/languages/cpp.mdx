@@ -5,6 +5,8 @@ description: "基于 clangd 的代码智能，CMake 与 Makefile 运行配置，
 
 OpenIDEA 通过 [clangd](https://clangd.llvm.org) 支持 C、C++、Objective-C 和 Objective-C++。语法高亮、折叠和结构视图无需任何配置即可使用；补全、导航、诊断和重构由 clangd 提供，效果取决于 clangd 能否拿到正确的编译参数。其他语言见[语言支持总览](/zh/languages/index)。
 
+Unreal Engine 项目（`.uproject`）见 [Unreal Engine](/zh/languages/unreal)：OpenIDEA UE 用 UnrealBuildTool 生成 clangd 的编译数据库并让 clangd 读取它，因此 UEC++ 文件能正确解析引擎头文件和 UHT 生成的代码。
+
 | 语言          | 扩展名                                                                                                | 语言服务器 | 默认调试器 |
 | ------------- | ----------------------------------------------------------------------------------------------------- | ---------- | ---------- |
 | C             | `.c`、`.h`                                                                                            | clangd     | lldb-dap   |
@@ -73,12 +75,12 @@ Xcode 和 Command Line Tools 自带的 `clangd` 不运行 clang-tidy。如果项
 
 缺少 clangd 时，打开 C/C++ 文件会弹出“clangd 未安装”的通知，点 **安装** 即可。也可以在 **设置 › 语言和框架 › 语言服务器** 中安装。
 
-| 工具     | 安装方式                                                       | 说明                                                                                                      |
-| -------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| clangd   | 从 `clangd/clangd` 的 GitHub Release 下载到 IDE 自己的工具目录 | 提供 macOS、Linux x64 和 Windows x64 的预编译包。其他平台请自行安装（例如 `apt install clangd`）。        |
-| CodeLLDB | 从 `vadimcn/codelldb` 的 GitHub Release 下载                   | 可选，见下文“调试”一节。                                                                                  |
-| lldb-dap | IDE 不负责安装                                                 | 随 LLVM 提供（`brew install llvm`）。在 macOS 上 IDE 还会通过 `xcrun -f lldb-dap` 找到 Xcode 自带的版本。 |
-| GDB      | IDE 不负责安装                                                 | 需要 GDB 14 或更高版本。                                                                                  |
+| 工具     | 安装方式                                                       | 说明                                                                                                                          |
+| -------- | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| clangd   | 从 `clangd/clangd` 的 GitHub Release 下载到 IDE 自己的工具目录 | 提供 macOS、Linux x64 和 Windows x64 的预编译包。其他平台请自行安装（例如 `apt install clangd`）。OpenIDEA UE 中内置 clangd。 |
+| CodeLLDB | 从 `vadimcn/codelldb` 的 GitHub Release 下载                   | 可选，见下文“调试”一节。                                                                                                      |
+| lldb-dap | IDE 不负责安装（OpenIDEA UE 中内置 lldb-dap）                  | 随 LLVM 提供（`brew install llvm`）。在 macOS 上 IDE 还会通过 `xcrun -f lldb-dap` 找到 Xcode 自带的版本。                     |
+| GDB      | IDE 不负责安装                                                 | 需要 GDB 14 或更高版本。                                                                                                      |
 
 `PATH` 上已有的 clangd 或调试器会直接使用。如需指定某个可执行文件，在 **设置 › 语言和框架 › 语言服务器** 中该工具的页面里选择。
 
@@ -184,4 +186,4 @@ Visual Studio 工具链指定安装位置，以及传给它 `vcvarsall.bat` 的*
 - C/C++ 代码智能的质量取决于 clangd 拿到的编译参数。没有 `compile_commands.json` 或 `compile_flags.txt` 时会有误报。
 - IDE 不会为 Make、Meson 等构建系统生成编译数据库。
 - Catch2 v2（`catch.hpp`）和 Boost.Test 的可执行文件按普通应用运行，其中的测试不会列在测试树中。
-- lldb-dap 和 GDB 不由 IDE 安装。
+- lldb-dap 和 GDB 不由 IDE 安装（OpenIDEA UE 除外，它内置 clangd 和 lldb-dap）。

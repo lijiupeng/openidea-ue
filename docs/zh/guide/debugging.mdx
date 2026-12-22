@@ -26,23 +26,24 @@ OpenIDEA 通过 [Debug Adapter Protocol](https://microsoft.github.io/debug-adapt
 
 ## 支持的调试器
 
-| 语言                                            | 调试适配器                               | 获取方式                                                           |
-| ----------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------ |
-| Java                                            | Microsoft java-debug（运行在 JDT LS 内） | 一键安装                                                           |
-| Kotlin                                          | kotlin-debug-adapter                     | 一键安装                                                           |
-| C、C++、Objective-C、Swift                      | `lldb-dap`                               | 随 LLVM、Xcode（`xcrun -f lldb-dap`）和 Swift 6+ 工具链提供        |
-| Rust、Zig                                       | CodeLLDB                                 | 一键安装                                                           |
-| Go                                              | Delve（`dlv`）                           | 一键安装（通过 `go install`，需先装好 Go）                         |
-| Python                                          | debugpy                                  | 一键安装一份私有副本，所有解释器共用；也可以 `pip install debugpy` |
-| JavaScript、TypeScript（Node.js、Chrome、Edge） | vscode-js-debug                          | 一键安装                                                           |
-| C#、F#                                          | netcoredbg                               | 一键安装                                                           |
-| PHP                                             | PHP Debug (Xdebug)                       | 适配器一键安装；PHP 本身需要装 Xdebug 3 扩展                       |
-| Shell 脚本                                      | Bash Debug                               | 一键安装                                                           |
-| Ruby                                            | rdbg                                     | `gem install debug`                                                |
-| Elixir                                          | ElixirLS 调试器                          | 一键安装                                                           |
-| Dart、Flutter                                   | `dart debug_adapter`                     | 随 Dart / Flutter SDK 提供                                         |
-| OCaml                                           | earlybird                                | `opam install earlybird`                                           |
-| GDScript                                        | Godot 编辑器                             | Godot 4                                                            |
+| 语言                                            | 调试适配器                               | 获取方式                                                                  |
+| ----------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------- |
+| Java                                            | Microsoft java-debug（运行在 JDT LS 内） | 一键安装                                                                  |
+| Kotlin                                          | kotlin-debug-adapter                     | 一键安装                                                                  |
+| C、C++、Objective-C、Swift                      | `lldb-dap`                               | 随 LLVM、Xcode（`xcrun -f lldb-dap`）和 Swift 6+ 工具链提供               |
+| Rust、Zig                                       | CodeLLDB                                 | 一键安装                                                                  |
+| Go                                              | Delve（`dlv`）                           | 一键安装（通过 `go install`，需先装好 Go）                                |
+| Python                                          | debugpy                                  | 一键安装一份私有副本，所有解释器共用；也可以 `pip install debugpy`        |
+| JavaScript、TypeScript（Node.js、Chrome、Edge） | vscode-js-debug                          | 一键安装                                                                  |
+| C#、F#                                          | netcoredbg                               | 一键安装                                                                  |
+| PHP                                             | PHP Debug (Xdebug)                       | 适配器一键安装；PHP 本身需要装 Xdebug 3 扩展                              |
+| Shell 脚本                                      | Bash Debug                               | 一键安装                                                                  |
+| Ruby                                            | rdbg                                     | `gem install debug`                                                       |
+| Elixir                                          | ElixirLS 调试器                          | 一键安装                                                                  |
+| Dart、Flutter                                   | `dart debug_adapter`                     | 随 Dart / Flutter SDK 提供                                                |
+| OCaml                                           | earlybird                                | `opam install earlybird`                                                  |
+| GDScript                                        | Godot 编辑器                             | Godot 4                                                                   |
+| Unreal 项目中的 C / C++                         | `lldb-dap`                               | OpenIDEA UE 内置（连同 clangd）；见 [Unreal Engine](/zh/languages/unreal) |
 
 C 和 C++ 的配置也可以改用 GDB 14 及以上版本（`gdb -i dap`）：在 **调试适配器** 字段里选 **GDB（C、C++）**。IDE 不会自动安装 GDB，需要自己装（`apt install gdb`、`dnf install gdb`、`brew install gdb`）。
 

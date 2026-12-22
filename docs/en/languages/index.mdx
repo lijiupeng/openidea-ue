@@ -200,7 +200,7 @@ The table lists every built-in language definition. Server and debugger names in
 
 Notes:
 
-- **C, C++, Objective-C, Swift**: `lldb-dap` comes with LLVM or Xcode. C and C++ can also be debugged with **CodeLLDB** or GDB 14+; see [C and C++](/en/languages/cpp). For Swift and Xcode projects, see [Swift](/en/languages/swift).
+- **C, C++, Objective-C, Swift**: `lldb-dap` comes with LLVM or Xcode. C and C++ can also be debugged with **CodeLLDB** or GDB 14+; see [C and C++](/en/languages/cpp). For Swift and Xcode projects, see [Swift](/en/languages/swift). In OpenIDEA UE, clangd and lldb-dap are built in for Unreal Engine work; see [Unreal Engine](/en/languages/unreal).
 - **Ruby**: `rdbg` comes from the `debug` gem.
 - **GDScript**: the language server and debugger are the Godot editor itself; see [Godot](/en/languages/godot).
 - **Arduino**: needs Arduino IDE 2 (Arduino Language Server, Arduino CLI and clangd).
@@ -226,6 +226,7 @@ Run configurations are detected from the build files in your project. The table 
 | C#                      | `.sln`, `.slnx`, `.csproj`                                                    | .NET Project, `dotnet test`                                                  |
 | Scala                   | `build.sbt`                                                                   | `sbt run`, `sbt test`; every project's tasks in the **sbt** tool window      |
 | GDScript                | `project.godot`                                                               | Godot                                                                        |
+| Unreal Engine           | `*.uproject`                                                                  | Unreal Editor, Unreal Game, Unreal Server                                    |
 | Any                     | `justfile`, `Makefile`                                                        | just recipes, Make targets                                                   |
 
 Running, testing (with a test tree and **Rerun Failed Tests**) and debugging are tested end to end on sample projects for TypeScript, Python, Rust, Go, Java, Kotlin and PHP; debugging is also tested for C and C++. Code intelligence is tested with each of these languages' real servers (TypeScript, Python, Rust, Go, Java, Kotlin, PHP).

@@ -1,0 +1,79 @@
+---
+title: "Unreal Engine"
+description: "使用 OpenIDEA UE 开发 Unreal Engine 项目：Unreal 项目视图、编辑器 / 游戏 / 专用服务器三种运行配置，以及通过 UBT 编译数据库让 clangd 正确导航 UEC++。"
+---
+
+OpenIDEA UE 是 OpenIDEA 的 Unreal Engine 特供版：同一个开源 IDE，但把 Unreal Engine 项目当作一等公民。顶层目录包含 `.uproject` 的文件夹就是 Unreal 项目。项目视图会切到 **Unreal** 面板，三个运行配置通过 `UnrealEditor.exe` 启动，clangd 从 UnrealBuildTool（UBT）拿到每个 UEC++ 文件真实的编译参数。
+
+C 和 C++ 的通用能力见 [C 与 C++](/zh/languages/cpp)。
+
+## 项目视图
+
+打开 Unreal 项目时，**项目** 工具窗口会切换到 **Unreal** 面板（可在面板菜单中切换，也会出现在 **Select In** 中，且只在 Unreal 项目里出现）。根节点标签显示项目 `EngineAssociation` 解析到的引擎，例如 `Unreal 5.8`；找不到已安装引擎时显示 `Unreal · engine not found`。
+
+Unreal 面板会隐藏 UBT 生成的产物：
+
+- 项目根目录下的生成目录：`Binaries`、`Intermediate`、`Saved`、`DerivedDataCache` 和 `.vs`；
+- 根目录下生成的解决方案和工程文件（`.sln`、`.slnx`、`.suo`、`.user`、`.vcxproj`、`.pidb`）。
+
+要查看它们，请使用 **项目** 或 **Project Files** 面板，这两个面板始终显示所有内容。
+
+带有 `.uproject` 的文件夹在标题栏和项目树中会被识别为 **Unreal Engine** 项目。Unreal 项目还会跳过 Unreal 生成的 `*.sln` 引起的 C# / .NET 检测，避免运行菜单被引擎工具工程淹没。
+
+## 查找引擎
+
+OpenIDEA 读取最近的 `.uproject` 中的 `EngineAssociation`，并在 Windows 注册表中查找对应引擎：
+
+- 启动器安装：`HKLM\SOFTWARE\EpicGames\Unreal Engine\<version>`（`InstalledDirectory`）；
+- 源码构建：`HKCU\SOFTWARE\Epic Games\Unreal Engine\Builds`（值名是源码构建的 key）。
+
+注册表指向的目录已不存在时会被忽略。找不到引擎时，项目仍会作为 Unreal 项目打开，只要存在编译数据库也仍能获得 clangd 支持，但不会提供运行配置。
+
+## 运行与调试
+
+每个 `.uproject`（根目录或嵌套子目录）都会生成三个运行配置，它们都运行同一个 `UnrealEditor.exe`，区别只在启动参数：
+
+| 配置              | 命令行                                        | 模式                    |
+| ----------------- | --------------------------------------------- | ----------------------- |
+| **Unreal Editor** | `UnrealEditor.exe <project>.uproject`         | 编辑器                  |
+| **Unreal Game**   | `UnrealEditor.exe <project>.uproject -game`   | 游戏（`-game`）         |
+| **Unreal Server** | `UnrealEditor.exe <project>.uproject -server` | 专用服务器（`-server`） |
+
+三者默认的调试适配器都是 **lldb-dap**。编辑器是项目注册引擎里的 `UnrealEditor.exe`，项目文件是项目根目录下的 `.uproject`。
+
+在 **运行 › 编辑配置…** 中，**Unreal Engine** 类型包含 **项目**（`.uproject` 路径）和可选的 **实参**（例如 `-game` 或 `-server`），运行 `UnrealEditor.exe <项目> <实参>`。可执行文件默认是 `UnrealEditor.exe`，可以在表单里修改。
+
+## 代码智能（UEC++）
+
+Unreal 项目里的 C/C++ 文件由 [clangd](/zh/languages/cpp) 提供服务，并使用 UnrealBuildTool 生成的真实编译参数。
+
+### 编译数据库
+
+UnrealBuildTool 知道 clangd 需要的引擎头文件路径、UHT 生成目录和目标宏。OpenIDEA 会为项目的编辑器目标运行 UBT 的 `GenerateClangDatabase` 模式，把结果写到：
+
+```text
+<本地数据>/cache/<project-key>/build/unreal-clangd/compile_commands.json
+```
+
+然后以 `--compile-commands-dir=<该目录>` 启动 clangd，让补全、导航、诊断和重构看到与构建一致的 C++ 模型。在 Windows 上，生成数据库时使用 `-Compiler=VisualStudio`（UE 安装自带的工具链），clangd 以 MSVC 模式读取生成的响应文件。
+
+工作原理：
+
+- **打开受信任项目时在后台生成**；生成完成后 clangd 会用新数据库重启。
+- **自动选择编辑器目标**：优先 `<Project>Editor`，否则第一个 `*Editor` 目标，否则 `<Project>`，再否则 `Source/` 下找到的第一个 `*.Target.cs`。
+- **数据库自动刷新**：`Source/` 下的 C/C++ 源文件或 `Intermediate/Build/Win64/UnrealEditor/Inc` 下 UHT 生成的任何头文件比 `compile_commands.json` 更新时重新生成；未变化的项目复用缓存。
+- **你自己的数据库优先**：项目根目录的 `compile_commands.json`、指定了 `CompilationDatabase` 的 `.clangd`，或 clangd 参数里已有的 `--compile-commands-dir` 都会禁用自动生成的数据库。
+- 没有注册引擎、没有目标或找不到 UBT 时跳过生成；生成失败只记录日志，不会替换已有的可用数据库。
+
+生成超时时间为 120 秒。
+
+## 内置工具
+
+OpenIDEA UE 默认内置 **clangd** 和 **lldb-dap**，C/C++ 代码智能和原生调试开箱即用，不需要再下载或安装语言服务器和调试器。想用自己的一份，照常在 **设置 › 语言和框架 › 语言服务器** 中指定；`PATH` 上的 `clangd` 或 `lldb-dap` 也会被使用。
+
+## 限制
+
+- 引擎查找使用 Windows 注册表（`HKLM` / `HKCU`）；在没有注册表的平台上，项目仍可打开，只要存在编译数据库也仍有 clangd 支持，但不提供运行配置。
+- clangd 的数据库只为 `Development` 配置下的编辑器目标生成；其他目标和配置回退到 clangd 自己的查找逻辑。
+- 没有 `Source/` 目标的纯蓝图项目不会生成数据库，请自备 `compile_commands.json`。
+- 保存 C++ 文件不会立即重新生成数据库；新鲜度检查基于文件时间，UBT 在项目打开或数据库比源文件旧时运行。
